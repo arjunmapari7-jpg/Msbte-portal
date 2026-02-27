@@ -1,0 +1,1500 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>MSBTE Model Answer Papers</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Space+Grotesk:wght@600;700;800&display=swap" rel="stylesheet">
+<script src="https://unpkg.com/react@18/umd/react.development.js"></script>
+<script src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-auth-compat.js"></script>
+<script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+:root{
+  --blue:#1a4fa0;--blue-dark:#0d3278;--orange:#f97316;
+  --g50:#f8fafc;--g100:#f1f5f9;--g200:#e2e8f0;--g300:#cbd5e1;
+  --g400:#94a3b8;--g500:#64748b;--g600:#475569;--g700:#334155;
+  --g800:#1e293b;--g900:#0f172a;--red:#dc2626;
+  --sh-sm:0 1px 4px rgba(0,0,0,.07);--sh-md:0 4px 16px rgba(0,0,0,.10);
+}
+body{font-family:'Inter',sans-serif;background:#f0f4fa;color:var(--g800);min-height:100vh;overflow-x:hidden}
+::-webkit-scrollbar{width:8px}
+::-webkit-scrollbar-track{background:var(--g100)}
+::-webkit-scrollbar-thumb{background:var(--blue);border-radius:4px}
+::-webkit-scrollbar-thumb:hover{background:var(--blue-dark)}
+.overlay{position:fixed;inset:0;background:rgba(0,0,0,.65);display:flex;align-items:center;justify-content:center;z-index:9999;padding:1rem;backdrop-filter:blur(4px);animation:fadeIn .2s ease}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes fadeUp{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+@keyframes fadeIn{from{opacity:0}to{opacity:1}}
+@keyframes slideIn{from{opacity:0;transform:translateX(-20px)}to{opacity:1;transform:none}}
+@keyframes slideDown{from{opacity:0;transform:translateY(-10px)}to{opacity:1;transform:none}}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.5}}
+.toast-wrap{position:fixed;bottom:1.5rem;right:1.5rem;z-index:99999;display:flex;flex-direction:column;gap:.5rem}
+.toast{padding:.75rem 1.25rem;border-radius:10px;font-weight:600;font-size:.875rem;color:#fff;animation:fadeUp .2s ease;box-shadow:0 4px 16px rgba(0,0,0,.18)}
+.card-hover{transition:all .3s cubic-bezier(0.4,0,0.2,1)}
+.card-hover:hover{transform:translateY(-4px) scale(1.02);box-shadow:0 12px 32px rgba(26,79,160,.15)}
+.button-primary{background:linear-gradient(135deg,#0d3278,#1a4fa0);color:#fff;border:none;padding:.75rem 1.5rem;border-radius:10px;font-weight:700;cursor:pointer;transition:all .3s ease;font-family:'Inter',sans-serif}
+.button-primary:hover{transform:translateY(-2px);box-shadow:0 8px 24px rgba(26,79,160,.3)}
+.button-primary:active{transform:translateY(0)}
+.icon-bounce{animation:iconBounce 2s ease-in-out infinite}
+@keyframes iconBounce{0%,100%{transform:translateY(0)}50%{transform:translateY(-10px)}}
+
+/* Mobile Responsive Styles */
+@media (max-width: 768px) {
+  body{font-size:14px}
+  .toast-wrap{bottom:1rem;right:1rem;left:1rem}
+  .toast{font-size:.8125rem;padding:.625rem 1rem}
+  
+  /* Disable hover effects on mobile */
+  .card-hover:hover{transform:none;box-shadow:var(--sh-sm)}
+  .button-primary:hover{transform:none}
+  
+  /* Better touch targets */
+  button,a{min-height:44px;display:inline-flex;align-items:center;justify-content:center}
+}
+
+@media (max-width: 640px) {
+  ::-webkit-scrollbar{width:4px}
+  
+  /* Stack items vertically on small screens */
+  .overlay{padding:.5rem}
+}
+
+/* Prevent text selection on touch devices */
+@media (hover: none) and (pointer: coarse) {
+  .card-hover:active{opacity:.9}
+  button:active{opacity:.9}
+}
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script type="text/babel">
+const {useState,useEffect}=React;
+
+/* ─── Firebase ─── */
+const FB={apiKey:"AIzaSyAaK9_I9C9QnRuO4aremUZRO2PK0pZzy7M",authDomain:"msbte-portal.firebaseapp.com",projectId:"msbte-portal",storageBucket:"msbte-portal.appspot.com",messagingSenderId:"245011806910",appId:"1:245011806910:web:placeholder"};
+let db=null,auth=null,DEMO=true;
+try{if(!firebase.apps.length)firebase.initializeApp(FB);db=firebase.firestore();auth=firebase.auth();DEMO=false;}catch(e){DEMO=true;}
+
+/* ─── Toast ─── */
+let _setT=null;
+const toast=(m,t='i')=>{if(_setT)_setT(p=>[...p,{id:Date.now(),m,t}]);};
+function Toasts(){
+  const [list,setList]=useState([]);_setT=setList;
+  useEffect(()=>{if(!list.length)return;const id=setTimeout(()=>setList(p=>p.slice(1)),3000);return()=>clearTimeout(id);},[list]);
+  const bg={s:'#16a34a',e:'#dc2626',i:'#1a4fa0',w:'#d97706'};
+  return(
+    <div className="toast-wrap">
+      {list.map(t=>(
+        <div key={t.id} className="toast" style={{background:bg[t.t]||bg.i}}>{t.m}</div>
+      ))}
+    </div>
+  );
+}
+
+/* ─── Data ─── */
+const BRANCHES=[
+  {code:'AU',name:'Automobile Engineering',short:'Auto',icon:'🚗',color:'#1a4fa0',bg:'#dbeafe',dark:'#0d3278'},
+  {code:'CE',name:'Civil Engineering',short:'Civil',icon:'🏗️',color:'#1a4fa0',bg:'#dbeafe',dark:'#0d3278'},
+  {code:'CH',name:'Chemical Engineering',short:'Chemical',icon:'⚗️',color:'#1a4fa0',bg:'#dbeafe',dark:'#0d3278'},
+  {code:'CT',name:'Computer Technology',short:'CompTech',icon:'🖥️',color:'#1a4fa0',bg:'#dbeafe',dark:'#0d3278'},
+  {code:'CO',name:'Computer Engineering',short:'Computer',icon:'💻',color:'#1a4fa0',bg:'#dbeafe',dark:'#0d3278'},
+  {code:'EE',name:'Electrical Engineering',short:'Electrical',icon:'⚡',color:'#1a4fa0',bg:'#dbeafe',dark:'#0d3278'},
+  {code:'ET',name:'Electronics & Telecommunication',short:'E&TC',icon:'📶',color:'#1a4fa0',bg:'#dbeafe',dark:'#0d3278'},
+  {code:'IF',name:'Information Technology',short:'IT',icon:'🌐',color:'#1a4fa0',bg:'#dbeafe',dark:'#0d3278'},
+  {code:'ME',name:'Mechanical Engineering',short:'Mechanical',icon:'⚙️',color:'#1a4fa0',bg:'#dbeafe',dark:'#0d3278'},
+  {code:'MN',name:'Mining Engineering',short:'Mining',icon:'⛏️',color:'#1a4fa0',bg:'#dbeafe',dark:'#0d3278'},
+  {code:'IC',name:'Instrumentation',short:'Instrum.',icon:'🔬',color:'#1a4fa0',bg:'#dbeafe',dark:'#0d3278'},
+  {code:'IE',name:'Industrial Electronics',short:'Ind.Elec',icon:'🏭',color:'#1a4fa0',bg:'#dbeafe',dark:'#0d3278'},
+  {code:'DE',name:'Digital Electronics',short:'Digital',icon:'📡',color:'#1a4fa0',bg:'#dbeafe',dark:'#0d3278'},
+  {code:'FC',name:'Fashion Technology',short:'Fashion',icon:'👗',color:'#1a4fa0',bg:'#dbeafe',dark:'#0d3278'},
+  {code:'MU',name:'Medical Electronics',short:'MedElec',icon:'🏥',color:'#1a4fa0',bg:'#dbeafe',dark:'#0d3278'},
+  {code:'PG',name:'Plastic Engineering',short:'Plastic',icon:'🧪',color:'#1a4fa0',bg:'#dbeafe',dark:'#0d3278'},
+  {code:'TX',name:'Textile Technology',short:'Textile',icon:'🧵',color:'#1a4fa0',bg:'#dbeafe',dark:'#0d3278'},
+  {code:'PE',name:'Production Engineering',short:'Production',icon:'🔧',color:'#1a4fa0',bg:'#dbeafe',dark:'#0d3278'},
+  {code:'AE',name:'Agricultural Engineering',short:'Agri',icon:'🌾',color:'#1a4fa0',bg:'#dbeafe',dark:'#0d3278'},
+  {code:'TM',name:'Textile Mfg Technology',short:'TextileMfg',icon:'🪡',color:'#1a4fa0',bg:'#dbeafe',dark:'#0d3278'},
+];
+const MBRANCHES=[
+  {code:'CO',name:'Computer Engineering',icon:'💻',color:'#1a4fa0',bg:'#dbeafe',dark:'#0d3278'},
+  {code:'CE',name:'Civil Engineering',icon:'🏗️',color:'#1a4fa0',bg:'#dbeafe',dark:'#0d3278'},
+  {code:'ME',name:'Mechanical Engineering',icon:'⚙️',color:'#1a4fa0',bg:'#dbeafe',dark:'#0d3278'},
+  {code:'EJ',name:'Electronics Engineering',icon:'🔌',color:'#1a4fa0',bg:'#dbeafe',dark:'#0d3278'},
+  {code:'EE',name:'Electrical Engineering',icon:'⚡',color:'#1a4fa0',bg:'#dbeafe',dark:'#0d3278'},
+  {code:'AE',name:'Agricultural Engineering',icon:'🌾',color:'#1a4fa0',bg:'#dbeafe',dark:'#0d3278'},
+  {code:'AI',name:'Artificial Intelligence',icon:'🤖',color:'#1a4fa0',bg:'#dbeafe',dark:'#0d3278'},
+];
+const SEMS=[1,2,3,4,5,6];
+const bOf=code=>BRANCHES.find(b=>b.code===code)||{color:'#64748b',bg:'#f1f5f9',dark:'#334155',icon:'📄'};
+
+// Model Answer Papers - exclude certain branches
+const MODEL_ANSWER_BRANCHES=BRANCHES.filter(b=>!['CT','IC','IE','DE','AE','MN','FC','MU','PG','TX','PE','TM'].includes(b.code));
+
+/* ─── Demo data ─── */
+const SEED=[
+  {id:'1',branch:'CO',sem:3,subject:'Data Structures Using C',code:'22317',year:'2023',scheme:'K',pdfUrl:'https://msbte.org.in',dlUrl:'',ts:1},
+  {id:'2',branch:'CO',sem:3,subject:'OOP Using C++',code:'22316',year:'2023',scheme:'K',pdfUrl:'https://msbte.org.in',dlUrl:'',ts:2},
+  {id:'3',branch:'CO',sem:3,subject:'Database Management System',code:'22319',year:'2023',scheme:'K',pdfUrl:'https://msbte.org.in',dlUrl:'',ts:3},
+  {id:'4',branch:'CO',sem:4,subject:'Computer Network',code:'22415',year:'2023',scheme:'K',pdfUrl:'https://msbte.org.in',dlUrl:'',ts:4},
+  {id:'5',branch:'ME',sem:3,subject:'Strength of Materials',code:'22306',year:'2023',scheme:'K',pdfUrl:'https://msbte.org.in',dlUrl:'',ts:5},
+  {id:'6',branch:'CE',sem:3,subject:'Structural Analysis',code:'22301',year:'2023',scheme:'K',pdfUrl:'https://msbte.org.in',dlUrl:'',ts:6},
+];
+const DEMO_M={
+  'CO_3':[
+    {id:'m1',branch:'CO',sem:3,subject:'Data Structures Using C',code:'22317',scheme:'K',description:'K Scheme practical manual for Data Structures.',date:'Feb 10, 2026',ts:1,practicals:[
+      {id:'p1',title:'Practical 1: Stack using Array',description:'Implement push, pop, display.',pdfUrl:'https://msbte.org.in'},
+      {id:'p2',title:'Practical 2: Queue using Linked List',description:'Enqueue and dequeue operations.',pdfUrl:'https://msbte.org.in'},
+      {id:'p3',title:'Practical 3: Binary Search Tree',description:'Insert, delete, traversal.',pdfUrl:'https://msbte.org.in'},
+    ]},
+    {id:'m2',branch:'CO',sem:3,subject:'Database Management System',code:'22319',scheme:'K',description:'K Scheme DBMS practical manual answers.',date:'Jan 20, 2026',ts:2,practicals:[
+      {id:'p4',title:'Practical 1: DDL Commands',description:'CREATE, ALTER, DROP.',pdfUrl:'https://msbte.org.in'},
+      {id:'p5',title:'Practical 2: DML Commands',description:'INSERT, UPDATE, DELETE, SELECT.',pdfUrl:'https://msbte.org.in'},
+    ]},
+  ]
+};
+const dLoad=()=>JSON.parse(localStorage.getItem('msbte_p')||JSON.stringify(SEED));
+const dSave=p=>localStorage.setItem('msbte_p',JSON.stringify(p));
+const dmLoad=(br,s)=>{const k=`msbte_m_${br}_${s}`;const stored=localStorage.getItem(k);if(stored)return JSON.parse(stored);const def=DEMO_M[`${br}_${s}`]||[];if(def.length)localStorage.setItem(k,JSON.stringify(def));return def;};
+const dmSave=(br,s,list)=>localStorage.setItem(`msbte_m_${br}_${s}`,JSON.stringify(list));
+
+/* ─── Firebase helpers ─── */
+const fbLoad=async()=>{if(DEMO||!db)return dLoad();try{const snap=await db.collection('papers').get();return snap.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>(b.ts||0)-(a.ts||0));}catch(e){return dLoad();}};
+const fbAdd=async(f)=>{if(DEMO||!db){const p=dLoad();const n={...f,id:Date.now()+'',ts:Date.now()};p.unshift(n);dSave(p);return n;}const r=await db.collection('papers').add({...f,ts:Date.now()});return{id:r.id,...f};};
+const fbDel=async(id)=>{if(DEMO||!db){dSave(dLoad().filter(x=>x.id!==id));return;}await db.collection('papers').doc(id).delete();};
+const fbLoadM=async(br,s)=>{if(DEMO||!db)return dmLoad(br,s);try{const snap=await db.collection('manualSubjects').where('branch','==',br).where('sem','==',s).get();return snap.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>(b.ts||0)-(a.ts||0));}catch(e){return dmLoad(br,s);}};
+const fbAddM=async(data)=>{if(DEMO||!db){const list=dmLoad(data.branch,data.sem);const item={...data,id:Date.now()+'',ts:Date.now(),practicals:[]};dmSave(data.branch,data.sem,[item,...list]);return item;}const r=await db.collection('manualSubjects').add({...data,ts:Date.now(),practicals:[]});return{id:r.id,...data,practicals:[]};};
+const fbDelM=async(id,br,s)=>{if(DEMO||!db){dmSave(br,s,dmLoad(br,s).filter(x=>x.id!==id));return;}await db.collection('manualSubjects').doc(id).delete();};
+const fbAddP=async(sid,br,s,prac)=>{const np={...prac,id:Date.now()+'',ts:Date.now()};if(DEMO||!db){const list=dmLoad(br,s);dmSave(br,s,list.map(x=>x.id===sid?{...x,practicals:[...(x.practicals||[]),np]}:x));return np;}const ref=db.collection('manualSubjects').doc(sid);const doc=await ref.get();await ref.update({practicals:[...(doc.data().practicals||[]),np]});return np;};
+const fbDelP=async(sid,br,s,pid)=>{if(DEMO||!db){dmSave(br,s,dmLoad(br,s).map(x=>x.id===sid?{...x,practicals:(x.practicals||[]).filter(p=>p.id!==pid)}:x));return;}const ref=db.collection('manualSubjects').doc(sid);const doc=await ref.get();await ref.update({practicals:(doc.data().practicals||[]).filter(p=>p.id!==pid)});};
+
+/* ════════════════════════════════════════════════
+   PDF MODAL
+════════════════════════════════════════════════ */
+function PdfModal({paper,onClose}){
+  const [isMobile,setIsMobile]=useState(false);
+  
+  useEffect(()=>{
+    setIsMobile(window.innerWidth<768);
+  },[]);
+
+  const b=bOf(paper.branch);
+  const embed=url=>{
+    if(!url)return'';
+    // Extract Google Drive file ID and use direct embed URL
+    const m=url.match(/\/d\/([^/?]+)/)||url.match(/id=([^&]+)/);
+    if(m)return`https://drive.google.com/file/d/${m[1]}/preview`;
+    return url;
+  };
+  const directLink=url=>{
+    if(!url)return'';
+    const m=url.match(/\/d\/([^/?]+)/)||url.match(/id=([^&]+)/);
+    if(m)return`https://drive.google.com/file/d/${m[1]}/view`;
+    return url;
+  };
+  return(
+    <div className="overlay" onClick={onClose}>
+      <div style={{background:'#fff',borderRadius:isMobile?12:20,width:'100%',maxWidth:isMobile?'100%':900,maxHeight:isMobile?'100vh':'92vh',margin:isMobile?0:'auto',display:'flex',flexDirection:'column',overflow:'hidden',boxShadow:'0 24px 64px rgba(0,0,0,.3)'}} onClick={e=>e.stopPropagation()}>
+        <div style={{background:`linear-gradient(100deg,${b.dark},${b.color})`,padding:isMobile?'.875rem 1rem':'1rem 1.5rem',display:'flex',justifyContent:'space-between',alignItems:'center',flexShrink:0,gap:'.75rem'}}>
+          <div style={{flex:1,minWidth:0}}>
+            <div style={{color:'#fff',fontWeight:700,fontSize:isMobile?'.875rem':'1rem',lineHeight:1.3,overflow:'hidden',textOverflow:'ellipsis',whiteSpace:isMobile?'nowrap':'normal'}}>
+              {paper.subject}
+              {!isMobile&&paper.paperType&&<span style={{fontWeight:500,opacity:.85}}> — {paper.paperType}</span>}
+            </div>
+            <div style={{color:'rgba(255,255,255,.65)',fontSize:isMobile?'.7rem':'.8rem',marginTop:2,overflow:'hidden',textOverflow:'ellipsis',whiteSpace:'nowrap'}}>{paper.branch} · Sem {paper.sem} · {paper.year} · {paper.code}</div>
+          </div>
+          <div style={{display:'flex',gap:'.5rem',flexShrink:0}}>
+            <a href={directLink(paper.pdfUrl)} target="_blank" rel="noreferrer" style={{background:'rgba(255,255,255,.2)',border:'1px solid rgba(255,255,255,.3)',color:'#fff',padding:isMobile?'.4rem .75rem':'.45rem .875rem',borderRadius:8,fontWeight:700,fontSize:isMobile?'.75rem':'.8rem',textDecoration:'none',whiteSpace:'nowrap'}}>↗</a>
+            <button onClick={onClose} style={{background:'rgba(255,255,255,.15)',border:'none',color:'#fff',width:isMobile?32:34,height:isMobile?32:34,borderRadius:'50%',cursor:'pointer',fontSize:'1.1rem',flexShrink:0}}>✕</button>
+          </div>
+        </div>
+        <div style={{flex:1,minHeight:isMobile?300:500,background:'#e5e7eb'}}>
+          <iframe 
+            src={embed(paper.pdfUrl)} 
+            style={{width:'100%',height:'100%',minHeight:isMobile?300:500,border:'none'}} 
+            title="PDF Viewer"
+            loading="eager"
+          />
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/* ════════════════════════════════════════════════
+   NAVBAR
+════════════════════════════════════════════════ */
+function Navbar({page,nav,user,logout}){
+  const [mob,setMob]=useState(false);
+  const [mobileMenuOpen,setMobileMenuOpen]=useState(false);
+  const tabs=[['home','🏠 Home'],['browse','📂 Browse'],['search','🔍 Search'],['manual','📖 Manual'],['contact','📧 Contact']];
+  
+  // Detect mobile on mount and resize
+  useEffect(()=>{
+    const check=()=>setMob(window.innerWidth<768);
+    check();
+    window.addEventListener('resize',check);
+    return()=>window.removeEventListener('resize',check);
+  },[]);
+
+  const navClick=(p)=>{
+    nav(p);
+    setMobileMenuOpen(false);
+  };
+
+  return(
+    <nav style={{background:'linear-gradient(100deg,#0d3278,#1a4fa0,#1d4ed8)',boxShadow:'0 2px 12px rgba(13,50,120,.25)',position:'sticky',top:0,zIndex:100}}>
+      <div style={{maxWidth:1300,margin:'0 auto',padding:'0 1.25rem',display:'flex',alignItems:'center',gap:'1rem',height:60}}>
+        <div style={{display:'flex',alignItems:'center',gap:'.75rem',cursor:'pointer',flexShrink:0}} onClick={()=>navClick('home')}>
+          <div style={{width:36,height:36,borderRadius:10,background:'rgba(255,255,255,.15)',display:'flex',alignItems:'center',justifyContent:'center',fontSize:'1.25rem'}}>📚</div>
+          <div style={{color:'#fff',fontWeight:800,fontSize:mob?'.875rem':'1rem',fontFamily:"'Space Grotesk',sans-serif",lineHeight:1.1}}>MSBTE<br/><span style={{fontSize:mob?'.5rem':'.6rem',fontWeight:500,opacity:.7,letterSpacing:'1px'}}>MODEL ANSWERS</span></div>
+        </div>
+        
+        {/* Desktop Menu */}
+        {!mob&&(
+          <>
+            <div style={{display:'flex',gap:'.25rem',marginLeft:'1.5rem'}}>
+              {tabs.map(([p,l])=>(
+                <button key={p} onClick={()=>navClick(p)} style={{background:page===p?'rgba(255,255,255,.18)':'none',border:'none',color:'#fff',padding:'.5rem .875rem',borderRadius:8,fontWeight:page===p?700:500,cursor:'pointer',fontSize:'.9rem',fontFamily:'Inter',transition:'background .15s'}}>{l}</button>
+              ))}
+            </div>
+            <div style={{marginLeft:'auto',display:'flex',gap:'.75rem',alignItems:'center'}}>
+              {user
+                ?<>
+                  <button onClick={()=>navClick('admin')} style={{background:'rgba(255,255,255,.12)',border:'none',color:'#fff',padding:'.4rem .875rem',borderRadius:8,cursor:'pointer',fontWeight:600,fontSize:'.8rem',fontFamily:'Inter'}}>Admin Panel</button>
+                  <button onClick={logout} style={{background:'rgba(220,38,38,.3)',border:'none',color:'#fff',padding:'.4rem .875rem',borderRadius:8,cursor:'pointer',fontWeight:600,fontSize:'.8rem',fontFamily:'Inter'}}>Logout</button>
+                </>
+                :<button onClick={()=>navClick('login')} style={{background:'linear-gradient(135deg,#f97316,#ea580c)',border:'none',color:'#fff',padding:'.5rem 1.125rem',borderRadius:9,fontWeight:700,cursor:'pointer',fontSize:'.875rem',fontFamily:'Inter'}}>Admin Login</button>
+              }
+            </div>
+          </>
+        )}
+        
+        {/* Mobile Hamburger */}
+        {mob&&(
+          <button onClick={()=>setMobileMenuOpen(!mobileMenuOpen)} style={{marginLeft:'auto',background:'rgba(255,255,255,.15)',border:'none',color:'#fff',width:40,height:40,borderRadius:8,cursor:'pointer',fontSize:'1.5rem',display:'flex',alignItems:'center',justifyContent:'center'}}>
+            {mobileMenuOpen?'✕':'☰'}
+          </button>
+        )}
+      </div>
+      
+      {/* Mobile Menu Dropdown */}
+      {mob&&mobileMenuOpen&&(
+        <div style={{background:'#0d3278',borderTop:'1px solid rgba(255,255,255,.1)',animation:'slideDown .2s ease'}}>
+          <div style={{maxWidth:1300,margin:'0 auto',padding:'1rem 1.25rem',display:'flex',flexDirection:'column',gap:'.5rem'}}>
+            {tabs.map(([p,l])=>(
+              <button key={p} onClick={()=>navClick(p)} style={{background:page===p?'rgba(255,255,255,.12)':'none',border:'none',color:'#fff',padding:'.75rem 1rem',borderRadius:8,fontWeight:page===p?700:500,cursor:'pointer',fontSize:'.9375rem',fontFamily:'Inter',textAlign:'left',transition:'background .15s'}}>{l}</button>
+            ))}
+            <div style={{borderTop:'1px solid rgba(255,255,255,.1)',marginTop:'.5rem',paddingTop:'.75rem',display:'flex',flexDirection:'column',gap:'.5rem'}}>
+              {user
+                ?<>
+                  <button onClick={()=>navClick('admin')} style={{background:'rgba(255,255,255,.12)',border:'none',color:'#fff',padding:'.75rem 1rem',borderRadius:8,cursor:'pointer',fontWeight:600,fontSize:'.9375rem',fontFamily:'Inter',textAlign:'left'}}>Admin Panel</button>
+                  <button onClick={()=>{logout();setMobileMenuOpen(false);}} style={{background:'rgba(220,38,38,.3)',border:'none',color:'#fff',padding:'.75rem 1rem',borderRadius:8,cursor:'pointer',fontWeight:600,fontSize:'.9375rem',fontFamily:'Inter',textAlign:'left'}}>Logout</button>
+                </>
+                :<button onClick={()=>navClick('login')} style={{background:'linear-gradient(135deg,#f97316,#ea580c)',border:'none',color:'#fff',padding:'.75rem 1rem',borderRadius:9,fontWeight:700,cursor:'pointer',fontSize:'.9375rem',fontFamily:'Inter',textAlign:'left'}}>Admin Login</button>
+              }
+            </div>
+          </div>
+        </div>
+      )}
+    </nav>
+  );
+}
+
+/* ════════════════════════════════════════════════
+   HOME PAGE — Model Answer Papers only
+════════════════════════════════════════════════ */
+function HomePage({papers,nav,onView}){
+  const recent=papers.slice(0,6);
+  return(
+    <div style={{maxWidth:1300,margin:'0 auto',padding:'2rem 1.25rem'}}>
+
+      {/* Hero */}
+      <div style={{background:'linear-gradient(135deg,#0d3278,#1a4fa0)',borderRadius:24,padding:'3rem 2.5rem',marginBottom:'2.5rem',color:'#fff',textAlign:'center',position:'relative',overflow:'hidden',boxShadow:'0 20px 60px rgba(13,50,120,.25)'}}>
+        <div style={{position:'absolute',top:-50,right:-50,width:260,height:260,borderRadius:'50%',background:'rgba(249,115,22,.1)',pointerEvents:'none',animation:'pulse 4s ease-in-out infinite'}}/>
+        <div style={{position:'absolute',bottom:-30,left:-30,width:180,height:180,borderRadius:'50%',background:'rgba(249,115,22,.08)',pointerEvents:'none',animation:'pulse 3s ease-in-out infinite'}}/>
+        <div style={{position:'relative'}}>
+          <div style={{display:'inline-block',background:'rgba(249,115,22,.2)',border:'1px solid rgba(249,115,22,.4)',padding:'.5rem 1.25rem',borderRadius:9999,marginBottom:'1.25rem',animation:'slideIn .6s ease'}}>
+            <p style={{fontSize:'.75rem',fontWeight:800,color:'#fed7aa',letterSpacing:'1.5px',textTransform:'uppercase'}}>🎓 FREE — ALL BRANCHES — K SCHEME</p>
+          </div>
+          <h1 style={{fontSize:'clamp(1.75rem,4vw,2.75rem)',fontWeight:900,fontFamily:"'Space Grotesk',sans-serif",marginBottom:'.75rem',animation:'fadeUp .8s ease'}}>MSBTE Model Answer Papers</h1>
+          <p style={{opacity:.75,fontSize:'1rem',margin:'0 auto 2rem',maxWidth:520,animation:'fadeUp 1s ease'}}>Free model answer papers for 8 diploma branches — semester wise and year wise.</p>
+          <div style={{display:'flex',gap:'1rem',justifyContent:'center',flexWrap:'wrap',animation:'fadeUp 1.2s ease'}}>
+            <button onClick={()=>nav('browse')} style={{background:'#f97316',border:'none',color:'#fff',padding:'.875rem 2rem',borderRadius:12,fontWeight:800,cursor:'pointer',fontSize:'1rem',fontFamily:'Inter'}}>📂 Browse Papers</button>
+            <button onClick={()=>nav('search')} style={{background:'rgba(255,255,255,.15)',border:'1px solid rgba(255,255,255,.3)',color:'#fff',padding:'.875rem 2rem',borderRadius:12,fontWeight:700,cursor:'pointer',fontSize:'1rem',fontFamily:'Inter'}}>🔍 Search Papers</button>
+          </div>
+          <div style={{display:'flex',gap:'2.5rem',justifyContent:'center',marginTop:'2rem',flexWrap:'wrap'}}>
+            {[['700+','Papers'],['8','Branches'],['6','Semesters'],['Free','Cost']].map(([v,l])=>(
+              <div key={l} style={{textAlign:'center'}}>
+                <div style={{fontSize:'1.75rem',fontWeight:900,color:'#fb923c',fontFamily:"'Space Grotesk',sans-serif"}}>{v}</div>
+                <div style={{fontSize:'.75rem',color:'rgba(255,255,255,.6)',letterSpacing:'.5px'}}>{l}</div>
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
+
+      {/* Browse by Branch */}
+      <div style={{marginBottom:'2.5rem'}}>
+        <div style={{marginBottom:'1.25rem',textAlign:'center'}}>
+          <h2 style={{fontSize:'1.75rem',fontWeight:800,fontFamily:"'Space Grotesk',sans-serif",color:'var(--g900)',marginBottom:'.5rem'}}>📂 Explore All Branches</h2>
+          <p style={{color:'var(--g500)',fontSize:'.9375rem',maxWidth:600,margin:'0 auto'}}>Click any branch to browse model answer papers organized by semester and year</p>
+        </div>
+        <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fill,minmax(145px,1fr))',gap:'1rem'}}>
+          {MODEL_ANSWER_BRANCHES.map((b,i)=>(
+            <div key={b.code} onClick={()=>nav('browse')} style={{background:'linear-gradient(135deg,#fff,#f8fafc)',borderRadius:16,padding:'1.5rem 1rem',cursor:'pointer',textAlign:'center',border:'2px solid var(--g100)',boxShadow:'var(--sh-sm)',transition:'all .3s cubic-bezier(0.4,0,0.2,1)',animation:`fadeUp ${0.4+i*0.05}s ease`}} onMouseEnter={e=>{e.currentTarget.style.borderColor='#1a4fa0';e.currentTarget.style.transform='translateY(-5px) scale(1.03)';e.currentTarget.style.boxShadow='0 12px 32px rgba(26,79,160,.2)';e.currentTarget.style.background='linear-gradient(135deg,#fff,#dbeafe)';}} onMouseLeave={e=>{e.currentTarget.style.borderColor='var(--g100)';e.currentTarget.style.transform='none';e.currentTarget.style.boxShadow='var(--sh-sm)';e.currentTarget.style.background='linear-gradient(135deg,#fff,#f8fafc)';}}>
+              <div style={{fontSize:'2rem',marginBottom:'.5rem',transition:'transform .3s ease'}} onMouseEnter={e=>e.currentTarget.style.transform='scale(1.2) rotateZ(5deg)'} onMouseLeave={e=>e.currentTarget.style.transform='none'}>{b.icon}</div>
+              <div style={{fontWeight:800,color:'#1a4fa0',fontSize:'.9375rem',fontFamily:"'Space Grotesk',sans-serif",marginBottom:'.25rem'}}>{b.code}</div>
+              <div style={{fontSize:'.7rem',color:'var(--g500)',marginBottom:'.5rem',lineHeight:1.3}}>{b.short}</div>
+              <div style={{background:'linear-gradient(135deg,#dbeafe,#bfdbfe)',color:'#0d3278',fontSize:'.68rem',fontWeight:700,padding:'4px 10px',borderRadius:9999,display:'inline-block',boxShadow:'0 2px 8px rgba(26,79,160,.15)'}}>{papers.filter(p=>p.branch===b.code).length} papers</div>
+            </div>
+          ))}
+        </div>
+      </div>
+
+      {/* Recently Added papers */}
+      {recent.length>0&&(
+        <div>
+          <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',marginBottom:'1.25rem'}}>
+            <div>
+              <h2 style={{fontSize:'1.5rem',fontWeight:800,fontFamily:"'Space Grotesk',sans-serif",color:'var(--g900)'}}>🕐 Recently Added</h2>
+              <p style={{color:'var(--g500)',fontSize:'.875rem',marginTop:3}}>Latest model answer papers</p>
+            </div>
+            <button onClick={()=>nav('browse')} style={{background:'none',border:'2px solid var(--g200)',color:'var(--g600)',padding:'.5rem 1.125rem',borderRadius:9,fontWeight:700,cursor:'pointer',fontFamily:'Inter',fontSize:'.875rem'}}>Browse All →</button>
+          </div>
+          <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fill,minmax(280px,1fr))',gap:'1rem'}}>
+            {recent.map(p=>{
+              const b=bOf(p.branch);
+              return(
+                <div key={p.id} onClick={()=>onView(p)} style={{background:'#fff',borderRadius:14,padding:'1.25rem',boxShadow:'var(--sh-sm)',border:'1px solid var(--g100)',cursor:'pointer',transition:'all .2s'}} onMouseEnter={e=>e.currentTarget.style.boxShadow='0 8px 24px rgba(0,0,0,.1)'} onMouseLeave={e=>e.currentTarget.style.boxShadow='var(--sh-sm)'}>
+                  <div style={{display:'flex',justifyContent:'space-between',marginBottom:'.75rem'}}>
+                    <span style={{background:b.bg,color:b.dark,fontSize:'.7rem',fontWeight:700,padding:'3px 10px',borderRadius:9999}}>{p.branch} · Sem {p.sem}</span>
+                    <span style={{color:'var(--g400)',fontSize:'.75rem'}}>{p.year}</span>
+                  </div>
+                  <div style={{fontWeight:700,fontSize:'.9375rem',color:'var(--g900)',marginBottom:'.5rem'}}>
+                    {p.subject}
+                    {p.paperType&&<span style={{fontWeight:600,color:'var(--g500)',fontSize:'.875rem'}}> — {p.paperType}</span>}
+                  </div>
+                  <div style={{color:'var(--g400)',fontSize:'.8rem'}}>Code: {p.code}</div>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      )}
+
+    </div>
+  );
+}
+
+/* ════════════════════════════════════════════════
+   BROWSE PAGE
+════════════════════════════════════════════════ */
+function BrowsePage({papers,onView,isAdmin,onDel}){
+  const [selB,setSelB]=useState(null);
+  const [selS,setSelS]=useState(null);
+  const [selSubject,setSelSubject]=useState(null);
+  const b=selB?bOf(selB):null;
+
+  // Step 1: Select Branch
+  if(!selB)return(
+    <div style={{maxWidth:1300,margin:'0 auto',padding:'2rem 1.25rem'}}>
+      <h2 style={{fontSize:'1.75rem',fontWeight:800,fontFamily:"'Space Grotesk',sans-serif",marginBottom:'1.5rem'}}>Browse by Branch</h2>
+      <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fill,minmax(160px,1fr))',gap:'1rem'}}>
+        {MODEL_ANSWER_BRANCHES.map(br=>(
+          <div key={br.code} onClick={()=>setSelB(br.code)} style={{background:'#fff',borderRadius:16,padding:'1.375rem 1rem',cursor:'pointer',textAlign:'center',border:'2px solid transparent',boxShadow:'var(--sh-sm)',transition:'all .2s'}} onMouseEnter={e=>{e.currentTarget.style.borderColor=br.color;e.currentTarget.style.transform='translateY(-4px)';}} onMouseLeave={e=>{e.currentTarget.style.borderColor='transparent';e.currentTarget.style.transform='none';}}>
+            <div style={{fontSize:'2rem',marginBottom:'.5rem'}}>{br.icon}</div>
+            <div style={{fontWeight:800,color:br.color,fontSize:'1.125rem',fontFamily:"'Space Grotesk',sans-serif"}}>{br.code}</div>
+            <div style={{fontSize:'.75rem',color:'var(--g500)',marginTop:3}}>{br.name}</div>
+            <div style={{marginTop:'.5rem',background:br.bg,color:br.dark,fontSize:'.7rem',fontWeight:700,padding:'2px 8px',borderRadius:9999,display:'inline-block'}}>{papers.filter(p=>p.branch===br.code).length} papers</div>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+
+  // Step 2: Select Semester
+  if(!selS)return(
+    <div style={{maxWidth:1300,margin:'0 auto',padding:'2rem 1.25rem'}}>
+      <div style={{display:'flex',alignItems:'center',gap:'1rem',marginBottom:'1.75rem',flexWrap:'wrap'}}>
+        <button onClick={()=>setSelB(null)} style={{background:'none',border:'2px solid var(--g200)',padding:'.5rem 1rem',borderRadius:9,cursor:'pointer',fontWeight:600,color:'var(--g700)',fontFamily:'Inter'}}>Back</button>
+        <h2 style={{fontSize:'1.5rem',fontWeight:800,fontFamily:"'Space Grotesk',sans-serif"}}>{b.icon} {b.name}</h2>
+      </div>
+      <div style={{display:'flex',flexWrap:'wrap',gap:'1rem'}}>
+        {SEMS.map(s=>(
+          <button key={s} onClick={()=>setSelS(s)} style={{background:'#fff',border:'2px solid var(--g200)',borderRadius:16,padding:'1.5rem 2rem',cursor:'pointer',fontFamily:'Inter',minWidth:130,textAlign:'center',transition:'all .2s',boxShadow:'var(--sh-sm)'}} onMouseEnter={e=>{e.currentTarget.style.borderColor=b.color;e.currentTarget.style.transform='translateY(-3px)';}} onMouseLeave={e=>{e.currentTarget.style.borderColor='var(--g200)';e.currentTarget.style.transform='none';}}>
+            <div style={{fontSize:'2rem',fontWeight:900,color:b.color,fontFamily:"'Space Grotesk',sans-serif"}}>{s}</div>
+            <div style={{fontSize:'.8rem',color:'var(--g500)',marginTop:4}}>Semester {s}</div>
+            <div style={{marginTop:8,background:b.bg,color:b.dark,fontSize:'.7rem',fontWeight:700,padding:'2px 10px',borderRadius:9999,display:'inline-block'}}>{papers.filter(p=>p.branch===selB&&p.sem===s).length} papers</div>
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+
+  const filtered=papers.filter(p=>p.branch===selB&&p.sem===selS);
+  
+  // Group papers by subject
+  const grouped={};
+  filtered.forEach(p=>{
+    const key=p.subject;
+    if(!grouped[key])grouped[key]=[];
+    grouped[key].push(p);
+  });
+
+  const subjects=Object.keys(grouped).sort();
+
+  // Step 3: Select Subject (NEW)
+  if(!selSubject)return(
+    <div style={{maxWidth:1300,margin:'0 auto',padding:'2rem 1.25rem'}}>
+      <div style={{display:'flex',alignItems:'center',gap:'1rem',marginBottom:'1.75rem',flexWrap:'wrap'}}>
+        <button onClick={()=>setSelS(null)} style={{background:'none',border:'2px solid var(--g200)',padding:'.5rem 1rem',borderRadius:9,cursor:'pointer',fontWeight:600,color:'var(--g700)',fontFamily:'Inter'}}>Back</button>
+        <h2 style={{fontSize:'1.375rem',fontWeight:800,fontFamily:"'Space Grotesk',sans-serif"}}>{b.icon} {b.name} — Semester {selS}</h2>
+      </div>
+      {subjects.length===0
+        ?<div style={{textAlign:'center',padding:'4rem',background:'#fff',borderRadius:18,color:'var(--g400)'}}>
+          <div style={{fontSize:'3rem',marginBottom:'1rem',opacity:.3}}>📂</div>
+          <p style={{fontWeight:700,fontSize:'1.125rem'}}>No subjects found</p>
+        </div>
+        :<div style={{display:'grid',gridTemplateColumns:'repeat(auto-fill,minmax(280px,1fr))',gap:'1.25rem'}}>
+          {subjects.map((subject,i)=>{
+            const subjectPapers=grouped[subject];
+            const paperCount=subjectPapers.length;
+            return(
+              <div 
+                key={subject} 
+                onClick={()=>setSelSubject(subject)}
+                style={{background:'linear-gradient(135deg,#fff,#f8fafc)',borderRadius:18,padding:'1.75rem',cursor:'pointer',border:'2px solid var(--g100)',boxShadow:'var(--sh-sm)',transition:'all .3s cubic-bezier(0.4,0,0.2,1)',animation:`fadeUp ${0.3+i*0.05}s ease`}}
+                onMouseEnter={e=>{e.currentTarget.style.borderColor='#1a4fa0';e.currentTarget.style.transform='translateY(-5px)';e.currentTarget.style.boxShadow='0 12px 32px rgba(26,79,160,.2)';e.currentTarget.style.background='linear-gradient(135deg,#fff,#dbeafe)';}}
+                onMouseLeave={e=>{e.currentTarget.style.borderColor='var(--g100)';e.currentTarget.style.transform='none';e.currentTarget.style.boxShadow='var(--sh-sm)';e.currentTarget.style.background='linear-gradient(135deg,#fff,#f8fafc)';}}
+              >
+                <div style={{display:'flex',alignItems:'center',gap:'.75rem',marginBottom:'.875rem'}}>
+                  <div style={{width:48,height:48,borderRadius:12,background:'linear-gradient(135deg,#dbeafe,#bfdbfe)',display:'flex',alignItems:'center',justifyContent:'center',fontSize:'1.5rem',flexShrink:0}}>📄</div>
+                  <div style={{flex:1,minWidth:0}}>
+                    <h3 style={{fontSize:'1.0625rem',fontWeight:800,fontFamily:"'Space Grotesk',sans-serif",color:'var(--g900)',marginBottom:'.25rem',lineHeight:1.3,overflow:'hidden',textOverflow:'ellipsis',display:'-webkit-box',WebkitLineClamp:2,WebkitBoxOrient:'vertical'}}>{subject}</h3>
+                  </div>
+                </div>
+                <div style={{display:'flex',alignItems:'center',justifyContent:'space-between',marginTop:'1rem'}}>
+                  <span style={{color:'var(--g500)',fontSize:'.8125rem',fontWeight:600}}>{paperCount} variant{paperCount!==1?'s':''} available</span>
+                  <div style={{background:'linear-gradient(135deg,#dbeafe,#bfdbfe)',color:'#0d3278',fontSize:'.75rem',fontWeight:700,padding:'4px 12px',borderRadius:9999,boxShadow:'0 2px 8px rgba(26,79,160,.15)'}}>View →</div>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      }
+    </div>
+  );
+
+  // Step 4: Show Papers for Selected Subject
+  const subjectPapers=grouped[selSubject]||[];
+
+  return(
+    <div style={{maxWidth:1300,margin:'0 auto',padding:'2rem 1.25rem'}}>
+      <div style={{display:'flex',alignItems:'center',gap:'1rem',marginBottom:'1.5rem',flexWrap:'wrap'}}>
+        <button onClick={()=>setSelSubject(null)} style={{background:'none',border:'2px solid var(--g200)',padding:'.5rem 1rem',borderRadius:9,cursor:'pointer',fontWeight:600,color:'var(--g700)',fontFamily:'Inter'}}>← Back to Subjects</button>
+        <div>
+          <h2 style={{fontSize:'1.375rem',fontWeight:800,fontFamily:"'Space Grotesk',sans-serif",color:'var(--g900)'}}>{selSubject}</h2>
+          <p style={{color:'var(--g500)',fontSize:'.875rem',marginTop:2}}>{b.icon} {b.name} · Semester {selS} · {subjectPapers.length} variant{subjectPapers.length!==1?'s':''}</p>
+        </div>
+      </div>
+
+      {subjectPapers.length===0
+        ?<div style={{textAlign:'center',padding:'4rem',background:'#fff',borderRadius:18,color:'var(--g400)'}}>No papers found.</div>
+        :<div style={{display:'grid',gridTemplateColumns:'repeat(auto-fill,minmax(300px,1fr))',gap:'1rem'}}>
+          {subjectPapers.map((p,i)=>(
+            <div key={p.id} style={{background:'#fafbfc',borderRadius:14,padding:'1.25rem',border:'2px solid var(--g100)',transition:'all .3s',animation:`fadeUp ${0.3+i*0.05}s ease`}} onMouseEnter={e=>{e.currentTarget.style.background='#fff';e.currentTarget.style.borderColor='#1a4fa0aa';e.currentTarget.style.transform='translateY(-3px)';e.currentTarget.style.boxShadow='0 8px 20px rgba(0,0,0,.08)';}} onMouseLeave={e=>{e.currentTarget.style.background='#fafbfc';e.currentTarget.style.borderColor='var(--g100)';e.currentTarget.style.transform='none';e.currentTarget.style.boxShadow='none';}}>
+              <div style={{display:'flex',justifyContent:'space-between',marginBottom:'.875rem',gap:'.5rem',flexWrap:'wrap'}}>
+                <div style={{display:'flex',gap:'.4rem',flexWrap:'wrap'}}>
+                  <span style={{background:'#dbeafe',color:'#0d3278',fontSize:'.7rem',fontWeight:700,padding:'3px 10px',borderRadius:9999}}>{p.year}</span>
+                  <span style={{background:'var(--g100)',color:'var(--g600)',fontSize:'.7rem',fontWeight:700,padding:'3px 10px',borderRadius:9999}}>Scheme {p.scheme}</span>
+                  {p.season&&<span style={{background:p.season==='Summer'?'#fed7aa':'#bae6fd',color:p.season==='Summer'?'#9a3412':'#0c4a6e',fontSize:'.68rem',fontWeight:700,padding:'3px 10px',borderRadius:9999}}>{p.season}</span>}
+                </div>
+                <span style={{color:'var(--g400)',fontSize:'.75rem',fontFamily:'monospace',flexShrink:0}}>{p.code}</span>
+              </div>
+              <div style={{fontWeight:700,fontSize:'.9375rem',color:'var(--g900)',marginBottom:'.875rem',display:'flex',alignItems:'center',gap:'.5rem'}}>
+                <span style={{background:p.paperType==='Question Paper'?'#fef3c7':p.paperType==='Solving Paper'?'#e0f2fe':'#dcfce7',color:p.paperType==='Question Paper'?'#92400e':p.paperType==='Solving Paper'?'#075985':'#166534',fontSize:'.8rem',fontWeight:700,padding:'5px 12px',borderRadius:9999}}>{p.paperType||'Model Answer'}</span>
+              </div>
+              <div style={{display:'flex',gap:'.625rem',flexWrap:'wrap'}}>
+                <button onClick={()=>onView(p)} style={{background:'linear-gradient(135deg,#0d3278,#1a4fa0)',color:'#fff',border:'none',padding:'.5rem 1rem',borderRadius:9,fontWeight:700,cursor:'pointer',fontSize:'.8rem',fontFamily:'Inter',flex:1}}>👁 View PDF</button>
+                <a href={p.dlUrl||p.pdfUrl} target="_blank" rel="noreferrer" style={{background:'#fff',border:'2px solid #1a4fa044',color:'#0d3278',padding:'.5rem 1rem',borderRadius:9,fontWeight:700,fontSize:'.8rem',textDecoration:'none'}}>⬇</a>
+                {isAdmin&&<button onClick={()=>onDel(p.id)} style={{background:'#fee2e2',color:'#dc2626',border:'none',padding:'.5rem .75rem',borderRadius:9,cursor:'pointer',fontWeight:700,fontSize:'.8rem',fontFamily:'Inter'}}>🗑</button>}
+              </div>
+            </div>
+          ))}
+        </div>
+      }
+    </div>
+  );
+}
+
+/* ════════════════════════════════════════════════
+   SEARCH PAGE
+════════════════════════════════════════════════ */
+function SearchPage({papers,onView,isAdmin,onDel}){
+  const [q,setQ]=useState('');
+  const [fB,setFB]=useState('');
+  const [fS,setFS]=useState('');
+  const [fY,setFY]=useState('');
+  const [fSeason,setFSeason]=useState('');
+  const [focused,setFocused]=useState(false);
+
+  const years=[...new Set(papers.map(p=>p.year))].sort((a,b)=>b-a);
+
+  const results=papers.filter(p=>{
+    const s=q.trim().toLowerCase();
+    const matchQ=!s||p.subject.toLowerCase().includes(s)||p.code.toLowerCase().includes(s)||p.branch.toLowerCase().includes(s)||p.year.toString().includes(s);
+    const matchB=!fB||p.branch===fB;
+    const matchS=!fS||p.sem===+fS;
+    const matchY=!fY||p.year===fY;
+    const matchSeason=!fSeason||p.season===fSeason;
+    return matchQ&&matchB&&matchS&&matchY&&matchSeason;
+  });
+
+  const highlight=(text)=>{
+    if(!q.trim())return text;
+    const idx=text.toLowerCase().indexOf(q.trim().toLowerCase());
+    if(idx===-1)return text;
+    return(
+      <span>
+        {text.slice(0,idx)}
+        <mark style={{background:'#fef08a',color:'#713f12',borderRadius:3,padding:'0 2px'}}>{text.slice(idx,idx+q.trim().length)}</mark>
+        {text.slice(idx+q.trim().length)}
+      </span>
+    );
+  };
+
+  const clearAll=()=>{setQ('');setFB('');setFS('');setFY('');setFSeason('');};
+  const hasFilters=q||fB||fS||fY||fSeason;
+
+  return(
+    <div style={{maxWidth:1100,margin:'0 auto',padding:'2rem 1.25rem'}}>
+
+      {/* Page header */}
+      <div style={{marginBottom:'1.75rem'}}>
+        <h2 style={{fontSize:'1.75rem',fontWeight:900,fontFamily:"'Space Grotesk',sans-serif",color:'var(--g900)'}}>🔍 Search Model Answer Papers</h2>
+        <p style={{color:'var(--g500)',fontSize:'.9375rem',marginTop:4}}>Search by subject name, subject code, or branch</p>
+      </div>
+
+      {/* Search bar */}
+      <div style={{position:'relative',marginBottom:'1rem'}}>
+        <div style={{position:'absolute',left:'1.125rem',top:'50%',transform:'translateY(-50%)',fontSize:'1.1rem',pointerEvents:'none',opacity:.45}}>🔍</div>
+        <input
+          value={q}
+          onChange={e=>setQ(e.target.value)}
+          onFocus={()=>setFocused(true)}
+          onBlur={()=>setFocused(false)}
+          placeholder="Type subject name, code, or branch... e.g. Data Structures, 22317, CO"
+          style={{width:'100%',padding:'.875rem 3rem .875rem 3rem',border:`2px solid ${focused?'#1a4fa0':'var(--g200)'}`,borderRadius:14,fontSize:'1rem',fontFamily:'Inter',outline:'none',background:'#fff',boxShadow:focused?'0 0 0 4px rgba(26,79,160,.1)':'var(--sh-sm)',transition:'all .2s'}}
+        />
+        {q&&(
+          <button onClick={()=>setQ('')} style={{position:'absolute',right:'1rem',top:'50%',transform:'translateY(-50%)',background:'var(--g200)',border:'none',width:24,height:24,borderRadius:'50%',cursor:'pointer',fontSize:'.75rem',color:'var(--g600)',display:'flex',alignItems:'center',justifyContent:'center',fontFamily:'Inter',fontWeight:700}}>x</button>
+        )}
+      </div>
+
+      {/* Filters row */}
+      <div style={{display:'flex',gap:'.75rem',marginBottom:'1.5rem',flexWrap:'wrap',alignItems:'center'}}>
+        <select value={fB} onChange={e=>setFB(e.target.value)} style={{padding:'.625rem .875rem',border:'2px solid var(--g200)',borderRadius:10,fontSize:'.875rem',fontFamily:'Inter',outline:'none',background:'#fff',color:fB?'var(--g900)':'var(--g500)',cursor:'pointer',flex:'1',minWidth:160}}>
+          <option value="">All Branches</option>
+          {MODEL_ANSWER_BRANCHES.map(b=><option key={b.code} value={b.code}>{b.icon} {b.code} — {b.name}</option>)}
+        </select>
+        <select value={fS} onChange={e=>setFS(e.target.value)} style={{padding:'.625rem .875rem',border:'2px solid var(--g200)',borderRadius:10,fontSize:'.875rem',fontFamily:'Inter',outline:'none',background:'#fff',color:fS?'var(--g900)':'var(--g500)',cursor:'pointer',minWidth:130}}>
+          <option value="">All Semesters</option>
+          {SEMS.map(s=><option key={s} value={s}>Semester {s}</option>)}
+        </select>
+        <select value={fY} onChange={e=>setFY(e.target.value)} style={{padding:'.625rem .875rem',border:'2px solid var(--g200)',borderRadius:10,fontSize:'.875rem',fontFamily:'Inter',outline:'none',background:'#fff',color:fY?'var(--g900)':'var(--g500)',cursor:'pointer',minWidth:110}}>
+          <option value="">All Years</option>
+          {years.map(y=><option key={y} value={y}>{y}</option>)}
+        </select>
+        <select value={fSeason} onChange={e=>setFSeason(e.target.value)} style={{padding:'.625rem .875rem',border:'2px solid var(--g200)',borderRadius:10,fontSize:'.875rem',fontFamily:'Inter',outline:'none',background:'#fff',color:fSeason?'var(--g900)':'var(--g500)',cursor:'pointer',minWidth:110}}>
+          <option value="">All Seasons</option>
+          <option value="Winter">❄️ Winter</option>
+          <option value="Summer">☀️ Summer</option>
+        </select>
+        {hasFilters&&(
+          <button onClick={clearAll} style={{padding:'.625rem 1rem',border:'2px solid #fee2e2',borderRadius:10,fontSize:'.875rem',fontFamily:'Inter',background:'#fff',color:'#dc2626',cursor:'pointer',fontWeight:700,whiteSpace:'nowrap'}}>Clear All</button>
+        )}
+      </div>
+
+      {/* Active filter chips */}
+      {hasFilters&&(
+        <div style={{display:'flex',gap:'.5rem',marginBottom:'1.25rem',flexWrap:'wrap',alignItems:'center'}}>
+          <span style={{fontSize:'.8rem',color:'var(--g500)',fontWeight:600}}>Filters:</span>
+          {q&&<span style={{background:'#dbeafe',color:'#1e40af',fontSize:'.8rem',fontWeight:700,padding:'3px 10px',borderRadius:9999,display:'flex',alignItems:'center',gap:'.375rem'}}>"{q}" <button onClick={()=>setQ('')} style={{background:'none',border:'none',cursor:'pointer',color:'#1e40af',fontSize:'.75rem',padding:0,fontWeight:900}}>x</button></span>}
+          {fB&&<span style={{background:bOf(fB).bg,color:bOf(fB).dark,fontSize:'.8rem',fontWeight:700,padding:'3px 10px',borderRadius:9999,display:'flex',alignItems:'center',gap:'.375rem'}}>{fB} <button onClick={()=>setFB('')} style={{background:'none',border:'none',cursor:'pointer',color:bOf(fB).dark,fontSize:'.75rem',padding:0,fontWeight:900}}>x</button></span>}
+          {fS&&<span style={{background:'#f3e8ff',color:'#7e22ce',fontSize:'.8rem',fontWeight:700,padding:'3px 10px',borderRadius:9999,display:'flex',alignItems:'center',gap:'.375rem'}}>Sem {fS} <button onClick={()=>setFS('')} style={{background:'none',border:'none',cursor:'pointer',color:'#7e22ce',fontSize:'.75rem',padding:0,fontWeight:900}}>x</button></span>}
+          {fY&&<span style={{background:'#dcfce7',color:'#166534',fontSize:'.8rem',fontWeight:700,padding:'3px 10px',borderRadius:9999,display:'flex',alignItems:'center',gap:'.375rem'}}>{fY} <button onClick={()=>setFY('')} style={{background:'none',border:'none',cursor:'pointer',color:'#166534',fontSize:'.75rem',padding:0,fontWeight:900}}>x</button></span>}
+          {fSeason&&<span style={{background:fSeason==='Summer'?'#fed7aa':'#bae6fd',color:fSeason==='Summer'?'#9a3412':'#0c4a6e',fontSize:'.8rem',fontWeight:700,padding:'3px 10px',borderRadius:9999,display:'flex',alignItems:'center',gap:'.375rem'}}>{fSeason==='Summer'?'☀️':'❄️'} {fSeason} <button onClick={()=>setFSeason('')} style={{background:'none',border:'none',cursor:'pointer',color:fSeason==='Summer'?'#9a3412':'#0c4a6e',fontSize:'.75rem',padding:0,fontWeight:900}}>x</button></span>}
+        </div>
+      )}
+
+      {/* Results count */}
+      <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',marginBottom:'1.25rem'}}>
+        <p style={{color:'var(--g500)',fontSize:'.875rem',fontWeight:600}}>
+          {hasFilters
+            ?<span><span style={{color:'var(--g900)',fontWeight:800}}>{results.length}</span> result{results.length!==1?'s':''} found</span>
+            :<span>Showing all <span style={{color:'var(--g900)',fontWeight:800}}>{papers.length}</span> papers</span>
+          }
+        </p>
+      </div>
+
+      {/* No results */}
+      {results.length===0&&(
+        <div style={{textAlign:'center',padding:'4rem 2rem',background:'#fff',borderRadius:18,boxShadow:'var(--sh-sm)'}}>
+          <div style={{fontSize:'3rem',marginBottom:'1rem',opacity:.3}}>🔍</div>
+          <p style={{fontWeight:700,color:'var(--g600)',fontSize:'1.125rem',marginBottom:'.5rem'}}>No papers found</p>
+          <p style={{color:'var(--g400)',fontSize:'.875rem',marginBottom:'1.5rem'}}>Try a different keyword, or remove some filters</p>
+          <button onClick={clearAll} style={{background:'linear-gradient(135deg,#0d3278,#1a4fa0)',color:'#fff',border:'none',padding:'.75rem 1.75rem',borderRadius:10,fontWeight:700,cursor:'pointer',fontFamily:'Inter'}}>Clear All Filters</button>
+        </div>
+      )}
+
+      {/* Results grid */}
+      {results.length>0&&(
+        <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fill,minmax(300px,1fr))',gap:'1rem'}}>
+          {results.map(p=>{
+            const b=bOf(p.branch);
+            return(
+              <div key={p.id} style={{background:'#fff',borderRadius:16,padding:'1.25rem',boxShadow:'var(--sh-sm)',border:'1px solid var(--g100)',transition:'all .2s'}} onMouseEnter={e=>{e.currentTarget.style.boxShadow=`0 8px 24px ${b.color}18`;e.currentTarget.style.borderColor=b.color+'44';}} onMouseLeave={e=>{e.currentTarget.style.boxShadow='var(--sh-sm)';e.currentTarget.style.borderColor='var(--g100)';}}>
+                <div style={{display:'flex',justifyContent:'space-between',alignItems:'flex-start',marginBottom:'.75rem',gap:'.5rem'}}>
+                  <div style={{display:'flex',gap:'.4rem',flexWrap:'wrap'}}>
+                    <span style={{background:b.bg,color:b.dark,fontSize:'.7rem',fontWeight:700,padding:'3px 10px',borderRadius:9999}}>{p.branch}</span>
+                    <span style={{background:'var(--g100)',color:'var(--g600)',fontSize:'.7rem',fontWeight:700,padding:'3px 10px',borderRadius:9999}}>Sem {p.sem}</span>
+                    <span style={{background:'var(--g100)',color:'var(--g600)',fontSize:'.7rem',fontWeight:700,padding:'3px 10px',borderRadius:9999}}>{p.year}</span>
+                    {p.season&&<span style={{background:p.season==='Summer'?'#fed7aa':'#bae6fd',color:p.season==='Summer'?'#9a3412':'#0c4a6e',fontSize:'.68rem',fontWeight:700,padding:'3px 10px',borderRadius:9999}}>{p.season}</span>}
+                    {p.paperType&&<span style={{background:p.paperType==='Question Paper'?'#fef3c7':p.paperType==='Solving Paper'?'#e0f2fe':'#dcfce7',color:p.paperType==='Question Paper'?'#92400e':p.paperType==='Solving Paper'?'#075985':'#166534',fontSize:'.68rem',fontWeight:700,padding:'3px 10px',borderRadius:9999}}>{p.paperType}</span>}
+                  </div>
+                  <span style={{background:'#f0fdf4',color:'#166534',fontSize:'.68rem',fontWeight:700,padding:'3px 8px',borderRadius:9999,flexShrink:0}}>Scheme {p.scheme}</span>
+                </div>
+                <div style={{fontWeight:700,fontSize:'.9375rem',color:'var(--g900)',marginBottom:'.375rem',lineHeight:1.4}}>
+                  {highlight(p.subject)}
+                  {p.paperType&&<span style={{fontWeight:600,color:'var(--g500)',fontSize:'.875rem'}}> — {p.paperType}</span>}
+                </div>
+                <div style={{color:'var(--g400)',fontSize:'.8rem',marginBottom:'1rem',fontFamily:'monospace'}}>Code: <span style={{color:'var(--g600)',fontWeight:600}}>{highlight(p.code)}</span></div>
+                <div style={{display:'flex',gap:'.5rem'}}>
+                  <button onClick={()=>onView(p)} style={{background:`linear-gradient(135deg,${b.dark},${b.color})`,color:'#fff',border:'none',padding:'.5rem 1rem',borderRadius:9,fontWeight:700,cursor:'pointer',fontSize:'.8rem',fontFamily:'Inter',flex:1,display:'flex',alignItems:'center',justifyContent:'center',gap:'.375rem'}}>👁 View PDF</button>
+                  <a href={p.dlUrl||p.pdfUrl} target="_blank" rel="noreferrer" style={{background:b.bg,color:b.dark,border:`1px solid ${b.color}44`,padding:'.5rem .875rem',borderRadius:9,fontWeight:700,fontSize:'.8rem',textDecoration:'none',display:'flex',alignItems:'center',gap:'.25rem'}}>⬇</a>
+                  {isAdmin&&<button onClick={()=>onDel(p.id)} style={{background:'#fee2e2',color:'#dc2626',border:'none',padding:'.5rem .75rem',borderRadius:9,cursor:'pointer',fontFamily:'Inter',fontWeight:700,fontSize:'.8rem'}}>🗑</button>}
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      )}
+
+    </div>
+  );
+}
+
+/* ════════════════════════════════════════════════
+   LOGIN PAGE
+════════════════════════════════════════════════ */
+function LoginPage({onLogin}){
+  const [em,setEm]=useState('');
+  const [pw,setPw]=useState('');
+  const [busy,setBusy]=useState(false);
+  const go=async()=>{
+    if(!em||!pw){toast('Enter email and password','e');return;}
+    setBusy(true);
+    try{
+      if(DEMO||!auth){
+        if(em==='admin@msbte.com'&&pw==='admin123'){onLogin({email:em});toast('Logged in (demo)','s');}
+        else toast('Wrong credentials. Use admin@msbte.com / admin123','e');
+      }else{
+        const c=await auth.signInWithEmailAndPassword(em,pw);
+        onLogin(c.user);toast('Logged in!','s');
+      }
+    }catch(e){toast(e.message,'e');}
+    setBusy(false);
+  };
+  return(
+    <div style={{maxWidth:420,margin:'4rem auto',padding:'0 1.25rem'}}>
+      <div style={{background:'#fff',borderRadius:20,padding:'2.5rem',boxShadow:'var(--sh-md)'}}>
+        <div style={{textAlign:'center',marginBottom:'2rem'}}>
+          <div style={{fontSize:'2.5rem',marginBottom:'.75rem'}}>🔐</div>
+          <h2 style={{fontSize:'1.5rem',fontWeight:800,fontFamily:"'Space Grotesk',sans-serif"}}>Admin Login</h2>
+        </div>
+        {[['Email','email',em,setEm,'admin@msbte.com'],['Password','password',pw,setPw,'password']].map(([lbl,type,val,set,ph])=>(
+          <div key={lbl} style={{marginBottom:'1rem'}}>
+            <label style={{display:'block',fontWeight:600,fontSize:'.875rem',marginBottom:4,color:'var(--g700)'}}>{lbl}</label>
+            <input type={type} value={val} onChange={e=>set(e.target.value)} placeholder={ph} onKeyDown={e=>e.key==='Enter'&&go()} style={{width:'100%',padding:'.75rem 1rem',border:'2px solid var(--g200)',borderRadius:10,fontSize:'.9375rem',fontFamily:'Inter',outline:'none'}} onFocus={e=>e.target.style.borderColor='#1a4fa0'} onBlur={e=>e.target.style.borderColor='var(--g200)'}/>
+          </div>
+        ))}
+        <button onClick={go} disabled={busy} style={{width:'100%',background:'linear-gradient(135deg,#0d3278,#1a4fa0)',color:'#fff',border:'none',padding:'1rem',borderRadius:11,fontWeight:800,cursor:'pointer',fontSize:'1rem',fontFamily:'Inter',marginTop:'.5rem',opacity:busy?0.6:1}}>{busy?'Logging in...':'Login'}</button>
+        {DEMO&&<p style={{color:'var(--g400)',fontSize:'.8rem',textAlign:'center',marginTop:'1rem'}}>admin@msbte.com / admin123</p>}
+      </div>
+    </div>
+  );
+}
+
+/* ════════════════════════════════════════════════
+   ADMIN PANEL
+════════════════════════════════════════════════ */
+function AdminPanel({papers,onAdd,onDel}){
+  const [f,setF]=useState({branch:'CO',sem:1,subject:'',code:'',year:'2025',scheme:'K',paperType:'Model Answer',season:'Winter',pdfUrl:'',dlUrl:''});
+  const [busy,setBusy]=useState(false);
+  const [tab,setTab]=useState('add');
+  const [messages,setMessages]=useState([]);
+  const [selectedMsg,setSelectedMsg]=useState(null);
+  const [replyText,setReplyText]=useState('');
+  const [replyBusy,setReplyBusy]=useState(false);
+
+  // Load messages from Firebase/localStorage
+  useEffect(()=>{
+    const loadMsgs=async()=>{
+      if(DEMO){
+        const stored=localStorage.getItem('contactMessages');
+        if(stored)setMessages(JSON.parse(stored));
+      }else{
+        try{
+          const snap=await db.collection('contactMessages').orderBy('timestamp','desc').get();
+          setMessages(snap.docs.map(d=>({id:d.id,...d.data()})));
+        }catch(e){console.log(e);}
+      }
+    };
+    loadMsgs();
+  },[]);
+
+  const submit=async()=>{
+    if(!f.subject||!f.pdfUrl){toast('Subject and PDF URL required','e');return;}
+    setBusy(true);
+    try{const p=await fbAdd(f);onAdd(p);toast('Paper added!','s');setF({...f,subject:'',code:'',pdfUrl:'',dlUrl:'',paperType:'Model Answer',season:'Winter'});}
+    catch(e){toast(e.message,'e');}
+    setBusy(false);
+  };
+  
+  const del=async(id)=>{
+    if(!window.confirm('Delete?'))return;
+    await fbDel(id);onDel(id);toast('Deleted','i');
+  };
+
+  const sendReply=async()=>{
+    if(!replyText.trim()){toast('Reply cannot be empty','e');return;}
+    setReplyBusy(true);
+    try{
+      const updatedMsg={...selectedMsg,reply:replyText,repliedAt:Date.now(),status:'replied'};
+      if(DEMO){
+        const updated=messages.map(m=>m.id===selectedMsg.id?updatedMsg:m);
+        setMessages(updated);
+        localStorage.setItem('contactMessages',JSON.stringify(updated));
+      }else{
+        await db.collection('contactMessages').doc(selectedMsg.id).update({reply:replyText,repliedAt:Date.now(),status:'replied'});
+        setMessages(messages.map(m=>m.id===selectedMsg.id?updatedMsg:m));
+      }
+      toast('Reply sent!','s');
+      setReplyText('');
+      setSelectedMsg(null);
+    }catch(e){toast(e.message,'e');}
+    setReplyBusy(false);
+  };
+
+  const deleteMsg=async(id)=>{
+    if(!window.confirm('Delete this message?'))return;
+    try{
+      if(DEMO){
+        const updated=messages.filter(m=>m.id!==id);
+        setMessages(updated);
+        localStorage.setItem('contactMessages',JSON.stringify(updated));
+      }else{
+        await db.collection('contactMessages').doc(id).delete();
+        setMessages(messages.filter(m=>m.id!==id));
+      }
+      toast('Message deleted','i');
+    }catch(e){toast(e.message,'e');}
+  };
+
+  return(
+    <div style={{maxWidth:1100,margin:'0 auto',padding:'2rem 1.25rem'}}>
+      <h2 style={{fontSize:'1.75rem',fontWeight:800,fontFamily:"'Space Grotesk',sans-serif",marginBottom:'1.5rem'}}>Admin Panel</h2>
+      <div style={{display:'flex',gap:'.75rem',marginBottom:'1.5rem',flexWrap:'wrap'}}>
+        {[['add','Add Paper'],['list','All Papers'],['messages','Messages']].map(([t,l])=>(
+          <button key={t} onClick={()=>setTab(t)} style={{background:tab===t?'linear-gradient(135deg,#0d3278,#1a4fa0)':'#fff',color:tab===t?'#fff':'var(--g700)',border:'2px solid '+(tab===t?'transparent':'var(--g200)'),padding:'.625rem 1.375rem',borderRadius:10,fontWeight:700,cursor:'pointer',fontFamily:'Inter',fontSize:'.875rem',position:'relative'}}>
+            {l}
+            {t==='messages'&&messages.filter(m=>m.status==='new').length>0&&(
+              <span style={{position:'absolute',top:-6,right:-6,background:'#dc2626',color:'#fff',fontSize:'.7rem',fontWeight:800,padding:'2px 6px',borderRadius:9999,minWidth:20,textAlign:'center'}}>{messages.filter(m=>m.status==='new').length}</span>
+            )}
+          </button>
+        ))}
+      </div>
+      {tab==='add'&&(
+        <div style={{background:'#fff',borderRadius:18,padding:'2rem',boxShadow:'var(--sh-sm)',maxWidth:640}}>
+          <h3 style={{fontWeight:800,fontSize:'1.125rem',marginBottom:'1.5rem',fontFamily:"'Space Grotesk',sans-serif"}}>Add New Paper</h3>
+          <div style={{display:'grid',gridTemplateColumns:'1fr 1fr',gap:'0 1rem'}}>
+            {[['Branch','branch',MODEL_ANSWER_BRANCHES.map(b=>b.code)],['Semester','sem',[1,2,3,4,5,6]],['Year','year',['2025','2024','2023','2022','2021']],['Scheme','scheme',['K','I','J','G']],['Paper Type','paperType',['Model Answer','Question Paper','Solving Paper']],['Season','season',['Winter','Summer']]].map(([lbl,key,opts])=>(
+              <div key={key} style={{marginBottom:'.875rem'}}>
+                <label style={{display:'block',fontWeight:600,fontSize:'.8rem',marginBottom:3,color:'var(--g600)'}}>{lbl}</label>
+                <select value={f[key]} onChange={e=>setF({...f,[key]:key==='sem'?+e.target.value:e.target.value})} style={{width:'100%',padding:'.625rem .875rem',border:'2px solid var(--g200)',borderRadius:8,fontSize:'.875rem',fontFamily:'Inter',outline:'none',background:'#fff'}}>
+                  {opts.map(o=><option key={o}>{o}</option>)}
+                </select>
+              </div>
+            ))}
+          </div>
+          {[['Subject Name *','subject'],['Subject Code','code'],['PDF URL *','pdfUrl'],['Download URL (optional)','dlUrl']].map(([lbl,key])=>(
+            <div key={key} style={{marginBottom:'.875rem'}}>
+              <label style={{display:'block',fontWeight:600,fontSize:'.8rem',marginBottom:3,color:'var(--g600)'}}>{lbl}</label>
+              <input value={f[key]} onChange={e=>setF({...f,[key]:e.target.value})} style={{width:'100%',padding:'.625rem .875rem',border:'2px solid var(--g200)',borderRadius:8,fontSize:'.875rem',fontFamily:'Inter',outline:'none'}} onFocus={e=>e.target.style.borderColor='#1a4fa0'} onBlur={e=>e.target.style.borderColor='var(--g200)'}/>
+            </div>
+          ))}
+          <button onClick={submit} disabled={busy} style={{background:'linear-gradient(135deg,#0d3278,#1a4fa0)',color:'#fff',border:'none',padding:'.875rem 2rem',borderRadius:11,fontWeight:800,cursor:'pointer',fontSize:'1rem',fontFamily:'Inter',opacity:busy?0.6:1}}>{busy?'Adding...':'Add Paper'}</button>
+        </div>
+      )}
+      {tab==='list'&&(
+        <div style={{background:'#fff',borderRadius:18,boxShadow:'var(--sh-sm)',overflow:'hidden'}}>
+          <div style={{overflowX:'auto'}}>
+            <table style={{width:'100%',borderCollapse:'collapse',fontSize:'.875rem'}}>
+              <thead>
+                <tr style={{background:'var(--g50)',borderBottom:'2px solid var(--g200)'}}>
+                  {['Branch','Sem','Subject','Code','Year','Type','Season',''].map(h=>(
+                    <th key={h} style={{padding:'.875rem 1rem',textAlign:'left',fontWeight:700,color:'var(--g600)',whiteSpace:'nowrap'}}>{h}</th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {papers.map((p,i)=>(
+                  <tr key={p.id} style={{borderBottom:'1px solid var(--g100)',background:i%2===0?'#fff':'#fafbfc'}}>
+                    <td style={{padding:'.75rem 1rem'}}><span style={{background:'#dbeafe',color:'#1e40af',fontSize:'.7rem',fontWeight:700,padding:'2px 8px',borderRadius:9999}}>{p.branch}</span></td>
+                    <td style={{padding:'.75rem 1rem',fontWeight:700}}>{p.sem}</td>
+                    <td style={{padding:'.75rem 1rem',maxWidth:200,overflow:'hidden',textOverflow:'ellipsis',whiteSpace:'nowrap'}}>{p.subject}</td>
+                    <td style={{padding:'.75rem 1rem',fontFamily:'monospace',color:'var(--g500)'}}>{p.code}</td>
+                    <td style={{padding:'.75rem 1rem'}}>{p.year}</td>
+                    <td style={{padding:'.75rem 1rem'}}><span style={{background:p.paperType==='Question Paper'?'#fef3c7':p.paperType==='Solving Paper'?'#e0f2fe':'#dcfce7',color:p.paperType==='Question Paper'?'#92400e':p.paperType==='Solving Paper'?'#075985':'#166534',fontSize:'.7rem',fontWeight:700,padding:'3px 10px',borderRadius:9999}}>{p.paperType||'Model Answer'}</span></td>
+                    <td style={{padding:'.75rem 1rem'}}><span style={{background:p.season==='Summer'?'#fed7aa':'#bae6fd',color:p.season==='Summer'?'#9a3412':'#0c4a6e',fontSize:'.7rem',fontWeight:700,padding:'3px 10px',borderRadius:9999}}>{p.season||'Winter'}</span></td>
+                    <td style={{padding:'.75rem 1rem'}}><button onClick={()=>del(p.id)} style={{background:'#fee2e2',color:'#dc2626',border:'none',padding:'.375rem .875rem',borderRadius:8,fontWeight:700,cursor:'pointer',fontSize:'.8rem',fontFamily:'Inter'}}>Delete</button></td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      )}
+      {tab==='messages'&&(
+        <div>
+          {messages.length===0
+            ?<div style={{textAlign:'center',padding:'4rem',background:'#fff',borderRadius:18,boxShadow:'var(--sh-sm)'}}>
+              <div style={{fontSize:'3rem',marginBottom:'1rem',opacity:.3}}>📧</div>
+              <p style={{fontWeight:700,color:'var(--g600)',fontSize:'1.125rem'}}>No messages yet</p>
+              <p style={{color:'var(--g400)',fontSize:'.875rem',marginTop:'.5rem'}}>Messages from the contact form will appear here</p>
+            </div>
+            :<div style={{display:'grid',gridTemplateColumns:selectedMsg?'1fr 1.5fr':'1fr',gap:'1.5rem'}}>
+              
+              {/* Messages List */}
+              <div style={{display:'flex',flexDirection:'column',gap:'.75rem'}}>
+                {messages.map(m=>(
+                  <div 
+                    key={m.id} 
+                    onClick={()=>setSelectedMsg(m)}
+                    style={{background:'#fff',borderRadius:14,padding:'1.25rem',boxShadow:'var(--sh-sm)',border:`2px solid ${selectedMsg&&selectedMsg.id===m.id?'#1a4fa0':'var(--g100)'}`,cursor:'pointer',transition:'all .2s'}}
+                    onMouseEnter={e=>e.currentTarget.style.borderColor='#1a4fa0'}
+                    onMouseLeave={e=>e.currentTarget.style.borderColor=selectedMsg&&selectedMsg.id===m.id?'#1a4fa0':'var(--g100)'}
+                  >
+                    <div style={{display:'flex',justifyContent:'space-between',alignItems:'flex-start',marginBottom:'.5rem',gap:'.5rem'}}>
+                      <div style={{fontWeight:700,fontSize:'.9375rem',color:'var(--g900)',flex:1}}>{m.name}</div>
+                      <div style={{display:'flex',gap:'.375rem',alignItems:'center'}}>
+                        {m.status==='new'&&<span style={{background:'#dc2626',color:'#fff',fontSize:'.68rem',fontWeight:700,padding:'2px 8px',borderRadius:9999}}>NEW</span>}
+                        {m.status==='replied'&&<span style={{background:'#16a34a',color:'#fff',fontSize:'.68rem',fontWeight:700,padding:'2px 8px',borderRadius:9999}}>✓ Replied</span>}
+                        <button onClick={e=>{e.stopPropagation();deleteMsg(m.id);}} style={{background:'#fee2e2',color:'#dc2626',border:'none',padding:'2px 8px',borderRadius:6,cursor:'pointer',fontSize:'.7rem',fontWeight:700}}>Delete</button>
+                      </div>
+                    </div>
+                    <div style={{color:'var(--g500)',fontSize:'.8rem',marginBottom:'.5rem'}}>{m.email}</div>
+                    {m.subject&&<div style={{fontWeight:600,fontSize:'.875rem',color:'var(--g700)',marginBottom:'.5rem'}}>{m.subject}</div>}
+                    <div style={{color:'var(--g400)',fontSize:'.8rem',overflow:'hidden',textOverflow:'ellipsis',whiteSpace:'nowrap'}}>{m.message}</div>
+                    <div style={{color:'var(--g400)',fontSize:'.75rem',marginTop:'.5rem'}}>{new Date(m.timestamp).toLocaleString('en-IN')}</div>
+                  </div>
+                ))}
+              </div>
+
+              {/* Message Detail & Reply */}
+              {selectedMsg&&(
+                <div style={{background:'#fff',borderRadius:18,padding:'2rem',boxShadow:'var(--sh-md)',border:'1px solid var(--g100)'}}>
+                  <div style={{display:'flex',justifyContent:'space-between',alignItems:'flex-start',marginBottom:'1.5rem'}}>
+                    <div>
+                      <h3 style={{fontSize:'1.25rem',fontWeight:800,fontFamily:"'Space Grotesk',sans-serif",color:'var(--g900)',marginBottom:'.25rem'}}>{selectedMsg.name}</h3>
+                      <p style={{color:'var(--g500)',fontSize:'.875rem'}}>{selectedMsg.email}</p>
+                    </div>
+                    <button onClick={()=>setSelectedMsg(null)} style={{background:'var(--g100)',border:'none',color:'var(--g600)',width:32,height:32,borderRadius:'50%',cursor:'pointer',fontWeight:700}}>✕</button>
+                  </div>
+
+                  {selectedMsg.subject&&(
+                    <div style={{marginBottom:'1rem'}}>
+                      <p style={{fontSize:'.75rem',fontWeight:700,color:'var(--g500)',textTransform:'uppercase',letterSpacing:'.5px',marginBottom:'.25rem'}}>Subject</p>
+                      <p style={{fontWeight:600,fontSize:'.9375rem',color:'var(--g700)'}}>{selectedMsg.subject}</p>
+                    </div>
+                  )}
+
+                  <div style={{marginBottom:'1.5rem'}}>
+                    <p style={{fontSize:'.75rem',fontWeight:700,color:'var(--g500)',textTransform:'uppercase',letterSpacing:'.5px',marginBottom:'.5rem'}}>Message</p>
+                    <div style={{background:'var(--g50)',borderRadius:12,padding:'1rem',color:'var(--g700)',fontSize:'.9375rem',lineHeight:1.6,whiteSpace:'pre-wrap'}}>{selectedMsg.message}</div>
+                  </div>
+
+                  <div style={{fontSize:'.75rem',color:'var(--g400)',marginBottom:'1.5rem'}}>
+                    Received: {new Date(selectedMsg.timestamp).toLocaleString('en-IN')}
+                  </div>
+
+                  {selectedMsg.reply&&(
+                    <div style={{background:'#dcfce7',borderRadius:12,padding:'1rem',marginBottom:'1.5rem',border:'1px solid #86efac'}}>
+                      <p style={{fontSize:'.75rem',fontWeight:700,color:'#166534',textTransform:'uppercase',letterSpacing:'.5px',marginBottom:'.5rem'}}>✓ Your Reply</p>
+                      <p style={{color:'#15803d',fontSize:'.9375rem',lineHeight:1.6,whiteSpace:'pre-wrap'}}>{selectedMsg.reply}</p>
+                      <p style={{fontSize:'.75rem',color:'#16a34a',marginTop:'.5rem'}}>Sent: {new Date(selectedMsg.repliedAt).toLocaleString('en-IN')}</p>
+                    </div>
+                  )}
+
+                  {!selectedMsg.reply&&(
+                    <div>
+                      <label style={{display:'block',fontWeight:700,fontSize:'.875rem',marginBottom:'.5rem',color:'var(--g700)'}}>Reply to {selectedMsg.name}</label>
+                      <textarea
+                        value={replyText}
+                        onChange={e=>setReplyText(e.target.value)}
+                        placeholder="Type your reply here..."
+                        rows={5}
+                        style={{width:'100%',padding:'.75rem 1rem',border:'2px solid var(--g200)',borderRadius:10,fontSize:'.9375rem',fontFamily:'Inter',outline:'none',resize:'vertical',marginBottom:'1rem'}}
+                        onFocus={e=>e.target.style.borderColor='#1a4fa0'}
+                        onBlur={e=>e.target.style.borderColor='var(--g200)'}
+                      />
+                      <button 
+                        onClick={sendReply}
+                        disabled={replyBusy||!replyText.trim()}
+                        style={{background:'linear-gradient(135deg,#0d3278,#1a4fa0)',color:'#fff',border:'none',padding:'.75rem 2rem',borderRadius:10,fontWeight:700,cursor:'pointer',fontSize:'.9375rem',fontFamily:'Inter',opacity:replyBusy||!replyText.trim()?0.5:1}}
+                      >
+                        {replyBusy?'Sending...':'📧 Send Reply'}
+                      </button>
+                    </div>
+                  )}
+                </div>
+              )}
+            </div>
+          }
+        </div>
+      )}
+    </div>
+  );
+}
+
+/* ════════════════════════════════════════════════
+   MANUAL SUBJECT CARD
+════════════════════════════════════════════════ */
+function ManualCard({item,isAdmin,onDel,onUpdate,b}){
+  const [open,setOpen]=useState(false);
+  const [pdfView,setPdfView]=useState(null);
+  const [addingP,setAddingP]=useState(false);
+  const [pf,setPf]=useState({title:'',pdfUrl:'',description:''});
+  const [pBusy,setPBusy]=useState(false);
+  const pList=item.practicals||[];
+
+  const embed=url=>{if(!url)return'';const m=url.match(/\/d\/([^/?]+)/);return m?`https://drive.google.com/file/d/${m[1]}/preview`:url;};
+
+  const addP=async()=>{
+    if(!pf.title||!pf.pdfUrl){toast('Title and PDF URL required','e');return;}
+    setPBusy(true);
+    try{
+      const p=await fbAddP(item.id,item.branch,item.sem,pf);
+      onUpdate({...item,practicals:[...pList,p]});
+      setPf({title:'',pdfUrl:'',description:''});setAddingP(false);
+      toast('Practical added!','s');
+    }catch(e){toast(e.message,'e');}
+    setPBusy(false);
+  };
+  const delP=async(pid)=>{
+    if(!window.confirm('Delete practical?'))return;
+    await fbDelP(item.id,item.branch,item.sem,pid);
+    onUpdate({...item,practicals:pList.filter(p=>p.id!==pid)});
+    toast('Deleted','i');
+  };
+
+  return(
+    <div style={{background:'#fff',borderRadius:16,border:`1px solid ${open?b.color+'55':'var(--g200)'}`,boxShadow:open?`0 8px 28px ${b.color}18`:'var(--sh-sm)',transition:'all .25s',overflow:'hidden'}}>
+
+      {pdfView&&(
+        <div className="overlay" onClick={()=>setPdfView(null)}>
+          <div style={{background:'#fff',borderRadius:20,width:'100%',maxWidth:900,maxHeight:'92vh',display:'flex',flexDirection:'column',overflow:'hidden',boxShadow:'0 24px 64px rgba(0,0,0,.3)'}} onClick={e=>e.stopPropagation()}>
+            <div style={{background:`linear-gradient(100deg,${b.dark},${b.color})`,padding:'1rem 1.5rem',display:'flex',justifyContent:'space-between',alignItems:'center',flexShrink:0}}>
+              <div>
+                <div style={{color:'#fff',fontWeight:700}}>{pdfView.title}</div>
+                <div style={{color:'rgba(255,255,255,.65)',fontSize:'.8rem',marginTop:2}}>{item.code} — {item.subject}</div>
+              </div>
+              <div style={{display:'flex',gap:'.5rem'}}>
+                <button onClick={()=>setPdfView(null)} style={{background:'rgba(255,255,255,.15)',border:'none',color:'#fff',width:34,height:34,borderRadius:'50%',cursor:'pointer',fontSize:'1rem'}}>x</button>
+              </div>
+            </div>
+            <div style={{flex:1,minHeight:460,background:'#374151'}}>
+              <iframe src={embed(pdfView.url)} style={{width:'100%',height:'100%',minHeight:460,border:'none'}} title={pdfView.title}/>
+            </div>
+          </div>
+        </div>
+      )}
+
+      <div onClick={()=>setOpen(o=>!o)} style={{display:'flex',gap:'1.25rem',padding:'1.25rem',cursor:'pointer',alignItems:'flex-start',background:open?`linear-gradient(90deg,${b.bg}88,#fff)`:'#fff',transition:'background .2s'}}>
+        <div style={{width:95,height:76,borderRadius:11,background:`linear-gradient(135deg,${b.dark},${b.color})`,display:'flex',flexDirection:'column',alignItems:'center',justifyContent:'center',flexShrink:0,padding:'.5rem',textAlign:'center'}}>
+          <div style={{fontSize:'.55rem',fontWeight:800,color:'rgba(255,255,255,.8)',textTransform:'uppercase',letterSpacing:'.5px',marginBottom:2}}>{item.scheme||'K'} Scheme</div>
+          <div style={{fontSize:'.75rem',fontWeight:900,color:'#fff',lineHeight:1.15,marginBottom:2}}>{item.code}</div>
+          <div style={{fontSize:'.5rem',fontWeight:700,color:'rgba(255,255,255,.75)',textTransform:'uppercase'}}>MANUAL ANS</div>
+        </div>
+        <div style={{flex:1,minWidth:0}}>
+          <div style={{display:'flex',justifyContent:'space-between',alignItems:'flex-start',gap:'.75rem',marginBottom:'.375rem',flexWrap:'wrap'}}>
+            <h3 style={{fontWeight:800,fontSize:'1rem',color:'var(--g900)',lineHeight:1.35,fontFamily:"'Space Grotesk',sans-serif",flex:1}}>{item.code} — {item.subject}</h3>
+            <div style={{display:'flex',gap:'.375rem',flexShrink:0,alignItems:'center'}}>
+              {isAdmin&&<button onClick={e=>{e.stopPropagation();onDel(item.id);}} style={{background:'#fee2e2',color:'#dc2626',border:'none',padding:'3px 9px',borderRadius:7,fontWeight:700,cursor:'pointer',fontSize:'.75rem',fontFamily:'Inter'}}>Del</button>}
+              <span style={{fontSize:'.78rem',fontWeight:600,color:'var(--g400)'}}>{pList.length} Practical{pList.length!==1?'s':''}</span>
+            </div>
+          </div>
+          <p style={{color:'var(--g500)',fontSize:'.875rem',lineHeight:1.55,marginBottom:'.625rem',display:'-webkit-box',WebkitLineClamp:2,WebkitBoxOrient:'vertical',overflow:'hidden'}}>{item.description||`K Scheme manual answer for ${item.subject}.`}</p>
+          <div style={{display:'flex',alignItems:'center',gap:'1rem',flexWrap:'wrap'}}>
+            <span style={{fontSize:'.73rem',fontWeight:700,color:'var(--g500)',textTransform:'uppercase',letterSpacing:'.5px'}}>{b.icon} MSBTE PAPERS</span>
+            <span style={{fontSize:'.73rem',color:'var(--g400)'}}>{item.date||new Date(item.ts||Date.now()).toLocaleDateString('en-IN')}</span>
+            <span style={{marginLeft:'auto',fontSize:'.78rem',color:open?b.color:'var(--g400)'}}>{open?'▴ Hide practicals':'▾ View practicals'}</span>
+          </div>
+        </div>
+      </div>
+
+      {open&&(
+        <div style={{borderTop:`2px solid ${b.color}22`,background:'#f8fafc'}}>
+
+          {/* Empty state */}
+          {pList.length===0&&(
+            <div style={{textAlign:'center',padding:'2.5rem 2rem'}}>
+              <div style={{fontSize:'2.5rem',opacity:.3,marginBottom:'.75rem'}}>📋</div>
+              <p style={{fontWeight:700,color:'var(--g500)',fontSize:'.9375rem'}}>No practicals uploaded yet</p>
+              <p style={{fontSize:'.8rem',color:'var(--g400)',marginTop:4}}>{isAdmin?'Use the Add button below.':'Check back soon.'}</p>
+            </div>
+          )}
+
+          {/* Practical rows */}
+          {pList.map((p,i)=>(
+            <div key={p.id||i} style={{display:'flex',alignItems:'center',background:'#fff',borderBottom:'1px solid var(--g100)',transition:'background .15s'}} onMouseEnter={e=>e.currentTarget.style.background='#f8faff'} onMouseLeave={e=>e.currentTarget.style.background='#fff'}>
+              <div style={{width:52,flexShrink:0,display:'flex',alignItems:'center',justifyContent:'center',alignSelf:'stretch',background:`${b.color}08`,borderRight:`2px solid ${b.color}18`}}>
+                <div style={{width:30,height:30,borderRadius:9,background:`linear-gradient(135deg,${b.dark},${b.color})`,display:'flex',alignItems:'center',justifyContent:'center',color:'#fff',fontWeight:900,fontSize:'.875rem'}}>{i+1}</div>
+              </div>
+              <div style={{flex:1,minWidth:0,padding:'.875rem 1rem'}}>
+                <div style={{fontWeight:700,fontSize:'.9375rem',color:'var(--g900)',lineHeight:1.3}}>{p.title}</div>
+                {p.description&&<div style={{fontSize:'.8rem',color:'var(--g500)',marginTop:3,overflow:'hidden',textOverflow:'ellipsis',whiteSpace:'nowrap'}}>{p.description}</div>}
+              </div>
+              <div style={{display:'flex',alignItems:'center',gap:'.5rem',padding:'.75rem 1rem',flexShrink:0}}>
+                <button onClick={e=>{e.stopPropagation();setPdfView({title:p.title,url:p.pdfUrl});}} style={{background:`linear-gradient(135deg,${b.dark},${b.color})`,color:'#fff',border:'none',padding:'.45rem 1rem',borderRadius:8,fontWeight:700,cursor:'pointer',fontSize:'.8rem',fontFamily:'Inter',whiteSpace:'nowrap'}}>👁 View PDF</button>
+                {isAdmin&&<button onClick={e=>{e.stopPropagation();delP(p.id||''+(i));}} style={{background:'#fee2e2',color:'#dc2626',border:'none',padding:'.45rem .625rem',borderRadius:8,fontWeight:700,cursor:'pointer',fontFamily:'Inter',fontSize:'.8rem'}}>🗑</button>}
+              </div>
+            </div>
+          ))}
+
+          {/* Admin add section */}
+          {isAdmin&&(
+            <div style={{padding:'1rem 1.25rem',borderTop:'1px solid var(--g100)',background:'#fff'}}>
+              {!addingP
+                ?<button onClick={e=>{e.stopPropagation();setAddingP(true);}} style={{background:'none',border:`2px dashed ${b.color}55`,color:b.color,padding:'.6rem 1.5rem',borderRadius:10,fontWeight:700,cursor:'pointer',fontFamily:'Inter',fontSize:'.875rem',width:'100%',transition:'background .15s'}} onMouseEnter={e=>e.currentTarget.style.background=b.bg+'88'} onMouseLeave={e=>e.currentTarget.style.background='none'}>➕ Add Practical</button>
+                :<div style={{background:b.bg+'44',border:`2px solid ${b.color}33`,borderRadius:12,padding:'1.25rem'}}>
+                  <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',marginBottom:'1rem'}}>
+                    <p style={{fontWeight:800,fontSize:'.9375rem',color:b.dark,fontFamily:"'Space Grotesk',sans-serif"}}>➕ New Practical</p>
+                    <button onClick={e=>{e.stopPropagation();setAddingP(false);}} style={{background:'var(--g200)',border:'none',color:'var(--g600)',width:26,height:26,borderRadius:'50%',cursor:'pointer',fontWeight:700,fontSize:'.85rem',display:'flex',alignItems:'center',justifyContent:'center'}}>✕</button>
+                  </div>
+                  {[['Practical Title *','title','e.g. Practical 1: Stack using Array'],['PDF / Drive URL *','pdfUrl','https://drive.google.com/file/d/xxx/view'],['Description (optional)','description','Brief description of this practical']].map(([lbl,key,ph])=>(
+                    <div key={key} style={{marginBottom:'.75rem'}}>
+                      <label style={{display:'block',fontWeight:600,fontSize:'.8rem',marginBottom:3,color:'var(--g700)'}}>{lbl}</label>
+                      <input value={pf[key]} onChange={e=>{e.stopPropagation();setPf({...pf,[key]:e.target.value});}} placeholder={ph} style={{width:'100%',padding:'.625rem .875rem',border:'2px solid var(--g200)',borderRadius:9,fontSize:'.875rem',fontFamily:'Inter',outline:'none',background:'#fff'}} onFocus={e=>e.target.style.borderColor=b.color} onBlur={e=>e.target.style.borderColor='var(--g200)'}/>
+                    </div>
+                  ))}
+                  <div style={{display:'flex',gap:'.625rem',marginTop:'.25rem'}}>
+                    <button onClick={e=>{e.stopPropagation();addP();}} disabled={pBusy} style={{background:`linear-gradient(135deg,${b.dark},${b.color})`,color:'#fff',border:'none',padding:'.625rem 1.5rem',borderRadius:9,fontWeight:700,cursor:'pointer',fontFamily:'Inter',fontSize:'.875rem',opacity:pBusy?0.6:1}}>{pBusy?'Adding...':'✅ Add'}</button>
+                    <button onClick={e=>{e.stopPropagation();setAddingP(false);}} style={{background:'var(--g100)',color:'var(--g600)',border:'none',padding:'.625rem 1.25rem',borderRadius:9,fontWeight:600,cursor:'pointer',fontFamily:'Inter',fontSize:'.875rem'}}>Cancel</button>
+                  </div>
+                </div>
+              }
+            </div>
+          )}
+
+        </div>
+      )}
+    </div>
+  );
+}
+
+/* ════════════════════════════════════════════════
+   MANUAL PAGE
+════════════════════════════════════════════════ */
+function ManualPage({isAdmin}){
+  const [selB,setSelB]=useState(null);
+  const [selS,setSelS]=useState(null);
+  const [subjects,setSubjects]=useState([]);
+  const [loading,setLoading]=useState(false);
+  const [showAdd,setShowAdd]=useState(false);
+  const [af,setAf]=useState({subject:'',code:'',description:'',scheme:'K',date:''});
+  const [aBusy,setABusy]=useState(false);
+  const b=selB?MBRANCHES.find(x=>x.code===selB):null;
+
+  useEffect(()=>{
+    if(!selB||!selS)return;
+    setLoading(true);
+    fbLoadM(selB,selS).then(list=>{setSubjects(list);setLoading(false);});
+  },[selB,selS]);
+
+  const delSubject=async(id)=>{
+    if(!window.confirm('Delete subject?'))return;
+    await fbDelM(id,selB,selS);
+    setSubjects(p=>p.filter(x=>x.id!==id));
+    toast('Deleted','i');
+  };
+  const addSubject=async()=>{
+    if(!af.subject||!af.code){toast('Subject and code required','e');return;}
+    setABusy(true);
+    try{
+      const item=await fbAddM({...af,branch:selB,sem:selS});
+      setSubjects(p=>[item,...p]);
+      setAf({subject:'',code:'',description:'',scheme:'K',date:''});
+      setShowAdd(false);toast('Subject added!','s');
+    }catch(e){toast(e.message,'e');}
+    setABusy(false);
+  };
+
+  return(
+    <div style={{maxWidth:1100,margin:'0 auto',padding:'2rem 1.25rem'}}>
+      <div style={{background:'linear-gradient(135deg,#0d3278,#1a4fa0)',borderRadius:22,padding:'2rem 2.5rem',marginBottom:'2rem',color:'#fff',position:'relative',overflow:'hidden'}}>
+        <div style={{position:'absolute',right:-40,top:-40,width:180,height:180,borderRadius:'50%',background:'rgba(249,115,22,.1)',pointerEvents:'none'}}/>
+        <p style={{fontSize:'.7rem',fontWeight:800,color:'#fed7aa',letterSpacing:'1px',textTransform:'uppercase',marginBottom:'.75rem'}}>K SCHEME — PRACTICAL MANUAL ANSWERS</p>
+        <h1 style={{fontSize:'clamp(1.5rem,4vw,2.25rem)',fontWeight:900,fontFamily:"'Space Grotesk',sans-serif",marginBottom:'.375rem'}}>📖 Manual Answer Papers</h1>
+        <p style={{opacity:.75,fontSize:'.9375rem'}}>K Scheme practical manual answers — branch and semester wise</p>
+        {(selB||selS)&&(
+          <div style={{display:'flex',alignItems:'center',gap:'.5rem',marginTop:'1rem',fontSize:'.875rem',flexWrap:'wrap'}}>
+            <span onClick={()=>{setSelB(null);setSelS(null);}} style={{color:'#93c5fd',cursor:'pointer',fontWeight:600}}>All Branches</span>
+            {selB&&<><span style={{opacity:.5}}>›</span><span onClick={()=>setSelS(null)} style={{color:'#93c5fd',cursor:'pointer',fontWeight:600}}>{b&&b.icon} {b&&b.name}</span></>}
+            {selS&&<><span style={{opacity:.5}}>›</span><span style={{color:'#fff',fontWeight:700}}>Semester {selS}</span></>}
+          </div>
+        )}
+      </div>
+
+      {!selB&&(
+        <div>
+          <h2 style={{fontSize:'1.375rem',fontWeight:800,fontFamily:"'Space Grotesk',sans-serif",marginBottom:'1.25rem',color:'var(--g800)'}}>Select Your Branch</h2>
+          <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fill,minmax(160px,1fr))',gap:'1rem'}}>
+            {MBRANCHES.map(br=>(
+              <div key={br.code} onClick={()=>setSelB(br.code)} style={{background:'#fff',borderRadius:18,padding:'1.5rem 1rem',cursor:'pointer',textAlign:'center',border:'2px solid transparent',boxShadow:'var(--sh-sm)',transition:'all .2s'}} onMouseEnter={e=>{e.currentTarget.style.borderColor=br.color;e.currentTarget.style.transform='translateY(-5px)';}} onMouseLeave={e=>{e.currentTarget.style.borderColor='transparent';e.currentTarget.style.transform='none';}}>
+                <div style={{width:52,height:52,borderRadius:15,background:br.bg,display:'flex',alignItems:'center',justifyContent:'center',fontSize:'1.625rem',margin:'0 auto .875rem'}}>{br.icon}</div>
+                <div style={{fontWeight:800,fontSize:'1.0625rem',color:br.color,fontFamily:"'Space Grotesk',sans-serif"}}>{br.code}</div>
+                <div style={{fontSize:'.75rem',color:'var(--g500)',marginTop:4,lineHeight:1.3}}>{br.name}</div>
+                <div style={{marginTop:'.5rem',background:br.bg,color:br.dark,fontSize:'.68rem',fontWeight:700,padding:'2px 10px',borderRadius:9999,display:'inline-block'}}>6 Sems</div>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {selB&&!selS&&(
+        <div>
+          <div style={{display:'flex',alignItems:'center',gap:'1rem',marginBottom:'1.5rem',flexWrap:'wrap'}}>
+            <button onClick={()=>setSelB(null)} style={{background:'none',border:'2px solid var(--g200)',padding:'.5rem 1.125rem',borderRadius:9,cursor:'pointer',fontFamily:'Inter',fontWeight:600,color:'var(--g700)'}}>Back</button>
+            <div>
+              <h2 style={{fontSize:'1.5rem',fontWeight:800,fontFamily:"'Space Grotesk',sans-serif"}}>{b&&b.icon} {b&&b.name}</h2>
+              <p style={{color:'var(--g500)',fontSize:'.875rem',marginTop:2}}>Choose semester</p>
+            </div>
+          </div>
+          <div style={{display:'flex',flexWrap:'wrap',gap:'1rem'}}>
+            {SEMS.map(s=>(
+              <button key={s} onClick={()=>setSelS(s)} style={{background:'#fff',border:'2px solid var(--g200)',borderRadius:16,padding:'1.5rem 2rem',cursor:'pointer',fontFamily:'Inter',minWidth:140,textAlign:'center',transition:'all .2s',boxShadow:'var(--sh-sm)'}} onMouseEnter={e=>{e.currentTarget.style.borderColor=b&&b.color;e.currentTarget.style.transform='translateY(-4px)';}} onMouseLeave={e=>{e.currentTarget.style.borderColor='var(--g200)';e.currentTarget.style.transform='none';}}>
+                <div style={{fontSize:'2.25rem',fontWeight:900,color:b&&b.color,fontFamily:"'Space Grotesk',sans-serif",lineHeight:1}}>{s}</div>
+                <div style={{fontSize:'.8rem',color:'var(--g500)',marginTop:4}}>Semester {s}</div>
+                <div style={{marginTop:10,background:b&&b.bg,color:b&&b.dark,fontSize:'.7rem',fontWeight:700,padding:'3px 12px',borderRadius:9999,display:'inline-block'}}>Manual Answers</div>
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {selB&&selS&&(
+        <div>
+          <div style={{display:'flex',alignItems:'center',justifyContent:'space-between',marginBottom:'1.5rem',flexWrap:'wrap',gap:'1rem'}}>
+            <div style={{display:'flex',alignItems:'center',gap:'1rem'}}>
+              <button onClick={()=>setSelS(null)} style={{background:'none',border:'2px solid var(--g200)',padding:'.5rem 1.125rem',borderRadius:9,cursor:'pointer',fontFamily:'Inter',fontWeight:600,color:'var(--g700)'}}>Back</button>
+              <div>
+                <h2 style={{fontSize:'1.25rem',fontWeight:800,fontFamily:"'Space Grotesk',sans-serif"}}>{b&&b.icon} {b&&b.name} — Sem {selS}</h2>
+                <p style={{color:'var(--g500)',fontSize:'.875rem',marginTop:2}}>K Scheme Manual Answers</p>
+              </div>
+            </div>
+            {isAdmin&&<button onClick={()=>setShowAdd(true)} style={{background:'linear-gradient(135deg,#f97316,#ea580c)',color:'#fff',border:'none',padding:'.75rem 1.5rem',borderRadius:11,fontWeight:700,cursor:'pointer',fontFamily:'Inter'}}>+ Add Subject</button>}
+          </div>
+
+          {showAdd&&(
+            <div className="overlay" onClick={()=>setShowAdd(false)}>
+              <div style={{background:'#fff',borderRadius:20,width:'100%',maxWidth:480,padding:'2rem',boxShadow:'0 24px 64px rgba(0,0,0,.3)'}} onClick={e=>e.stopPropagation()}>
+                <h3 style={{fontWeight:800,fontSize:'1.25rem',fontFamily:"'Space Grotesk',sans-serif",marginBottom:'1.5rem'}}>Add Manual Subject</h3>
+                {[['Subject Name *','subject','e.g. Data Structures Using C'],['Subject Code *','code','e.g. 22317'],['Description','description','Brief description'],['Scheme','scheme','K'],['Date','date','Feb 7, 2026']].map(([lbl,key,ph])=>(
+                  <div key={key} style={{marginBottom:'.875rem'}}>
+                    <label style={{display:'block',fontWeight:600,fontSize:'.8rem',marginBottom:3,color:'var(--g600)'}}>{lbl}</label>
+                    <input value={af[key]||''} onChange={e=>setAf({...af,[key]:e.target.value})} placeholder={ph} style={{width:'100%',padding:'.625rem .875rem',border:'2px solid var(--g200)',borderRadius:9,fontSize:'.875rem',fontFamily:'Inter',outline:'none'}} onFocus={e=>e.target.style.borderColor='#1a4fa0'} onBlur={e=>e.target.style.borderColor='var(--g200)'}/>
+                  </div>
+                ))}
+                <div style={{display:'flex',gap:'.75rem',marginTop:'.5rem'}}>
+                  <button onClick={addSubject} disabled={aBusy} style={{flex:1,background:'linear-gradient(135deg,#0d3278,#1a4fa0)',color:'#fff',border:'none',padding:'.875rem',borderRadius:11,fontWeight:800,cursor:'pointer',fontFamily:'Inter',opacity:aBusy?0.6:1}}>{aBusy?'Adding...':'Add Subject'}</button>
+                  <button onClick={()=>setShowAdd(false)} style={{background:'var(--g100)',color:'var(--g700)',border:'none',padding:'.875rem 1.5rem',borderRadius:11,fontWeight:600,cursor:'pointer',fontFamily:'Inter'}}>Cancel</button>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {loading
+            ?<div style={{textAlign:'center',padding:'4rem',color:'var(--g400)'}}>
+              <div style={{width:36,height:36,border:'4px solid #dbeafe',borderTopColor:'#1a4fa0',borderRadius:'50%',animation:'spin .75s linear infinite',margin:'0 auto 1rem'}}/>
+              <p>Loading...</p>
+            </div>
+            :subjects.length===0
+              ?<div style={{textAlign:'center',padding:'4rem 2rem',background:'#fff',borderRadius:18,boxShadow:'var(--sh-sm)'}}>
+                <p style={{fontSize:'3rem',opacity:.3,marginBottom:'1rem'}}>📖</p>
+                <p style={{color:'var(--g500)',fontWeight:700}}>No manual answers uploaded yet</p>
+                <p style={{color:'var(--g400)',fontSize:'.875rem',marginTop:'.5rem'}}>{isAdmin?'Click "+ Add Subject" above.':'Check back later.'}</p>
+              </div>
+              :<div style={{display:'flex',flexDirection:'column',gap:'1rem'}}>
+                {subjects.map(item=>(
+                  <ManualCard key={item.id} item={item} isAdmin={isAdmin} onDel={delSubject} onUpdate={updated=>setSubjects(p=>p.map(x=>x.id===updated.id?updated:x))} b={b}/>
+                ))}
+              </div>
+          }
+        </div>
+      )}
+    </div>
+  );
+}
+
+/* ════════════════════════════════════════════════
+   CONTACT PAGE
+════════════════════════════════════════════════ */
+function ContactPage(){
+  const [form,setForm]=useState({name:'',email:'',subject:'',message:''});
+  const [sent,setSent]=useState(false);
+  const [busy,setBusy]=useState(false);
+
+  const handleSubmit=async(e)=>{
+    e.preventDefault();
+    if(!form.name||!form.email||!form.message){toast('Please fill all required fields','e');return;}
+    setBusy(true);
+    try{
+      const msg={
+        name:form.name,
+        email:form.email,
+        subject:form.subject,
+        message:form.message,
+        timestamp:Date.now(),
+        status:'new'
+      };
+      
+      if(DEMO){
+        // Save to localStorage
+        const existing=JSON.parse(localStorage.getItem('contactMessages')||'[]');
+        msg.id='msg_'+Date.now();
+        existing.unshift(msg);
+        localStorage.setItem('contactMessages',JSON.stringify(existing));
+      }else{
+        // Save to Firebase
+        await db.collection('contactMessages').add(msg);
+      }
+      
+      setSent(true);
+      setForm({name:'',email:'',subject:'',message:''});
+      toast('Message sent successfully!','s');
+      setTimeout(()=>setSent(false),5000);
+    }catch(e){
+      toast(e.message||'Failed to send message','e');
+    }
+    setBusy(false);
+  };
+
+  return(
+    <div style={{maxWidth:1100,margin:'0 auto',padding:'2rem 1.25rem'}}>
+      
+      {/* Hero */}
+      <div style={{background:'linear-gradient(135deg,#0d3278,#1a4fa0)',borderRadius:24,padding:'3rem 2.5rem',marginBottom:'2.5rem',color:'#fff',textAlign:'center',position:'relative',overflow:'hidden'}}>
+        <div style={{position:'absolute',top:-50,right:-50,width:260,height:260,borderRadius:'50%',background:'rgba(249,115,22,.1)',pointerEvents:'none'}}/>
+        <div style={{position:'relative'}}>
+          <p style={{fontSize:'.75rem',fontWeight:800,color:'#fed7aa',letterSpacing:'1.5px',textTransform:'uppercase',marginBottom:'1rem'}}>GET IN TOUCH</p>
+          <h1 style={{fontSize:'clamp(1.75rem,4vw,2.75rem)',fontWeight:900,fontFamily:"'Space Grotesk',sans-serif",marginBottom:'.75rem'}}>📧 Contact Us</h1>
+          <p style={{opacity:.75,fontSize:'1rem',margin:'0 auto',maxWidth:520}}>Have questions or suggestions? We'd love to hear from you!</p>
+        </div>
+      </div>
+
+      <div style={{display:'grid',gridTemplateColumns:'1fr 1fr',gap:'2rem',marginBottom:'2.5rem'}}>
+        
+        {/* Contact Info */}
+        <div>
+          <h2 style={{fontSize:'1.5rem',fontWeight:800,fontFamily:"'Space Grotesk',sans-serif",marginBottom:'1.5rem',color:'var(--g900)'}}>Get In Touch</h2>
+          
+          <div style={{display:'flex',flexDirection:'column',gap:'1.5rem'}}>
+            <div style={{background:'#fff',borderRadius:16,padding:'1.5rem',boxShadow:'var(--sh-sm)',border:'1px solid var(--g100)'}}>
+              <div style={{width:48,height:48,borderRadius:12,background:'linear-gradient(135deg,#dbeafe,#bfdbfe)',display:'flex',alignItems:'center',justifyContent:'center',fontSize:'1.5rem',marginBottom:'1rem'}}>📧</div>
+              <h3 style={{fontWeight:700,fontSize:'1.125rem',marginBottom:'.5rem',color:'var(--g900)'}}>Email</h3>
+              <p style={{color:'var(--g500)',fontSize:'.875rem',marginBottom:'.5rem'}}>Send us an email anytime</p>
+              <a href="mailto:contact@msbtepapers.com" style={{color:'#1a4fa0',fontWeight:700,fontSize:'.9375rem',textDecoration:'none'}}>contact@msbtepapers.com</a>
+            </div>
+
+            <div style={{background:'#fff',borderRadius:16,padding:'1.5rem',boxShadow:'var(--sh-sm)',border:'1px solid var(--g100)'}}>
+              <div style={{width:48,height:48,borderRadius:12,background:'linear-gradient(135deg,#dcfce7,#bbf7d0)',display:'flex',alignItems:'center',justifyContent:'center',fontSize:'1.5rem',marginBottom:'1rem'}}>💬</div>
+              <h3 style={{fontWeight:700,fontSize:'1.125rem',marginBottom:'.5rem',color:'var(--g900)'}}>WhatsApp</h3>
+              <p style={{color:'var(--g500)',fontSize:'.875rem',marginBottom:'.5rem'}}>Quick support via WhatsApp</p>
+              <a href="https://wa.me/919876543210" target="_blank" rel="noreferrer" style={{color:'#15803d',fontWeight:700,fontSize:'.9375rem',textDecoration:'none'}}>+91 98765 43210</a>
+            </div>
+
+            <div style={{background:'#fff',borderRadius:16,padding:'1.5rem',boxShadow:'var(--sh-sm)',border:'1px solid var(--g100)'}}>
+              <div style={{width:48,height:48,borderRadius:12,background:'linear-gradient(135deg,#fef3c7,#fde68a)',display:'flex',alignItems:'center',justifyContent:'center',fontSize:'1.5rem',marginBottom:'1rem'}}>📍</div>
+              <h3 style={{fontWeight:700,fontSize:'1.125rem',marginBottom:'.5rem',color:'var(--g900)'}}>Location</h3>
+              <p style={{color:'var(--g500)',fontSize:'.875rem'}}>MSBTE Regional Office<br/>Maharashtra, India</p>
+            </div>
+          </div>
+        </div>
+
+        {/* Contact Form */}
+        <div style={{background:'#fff',borderRadius:20,padding:'2rem',boxShadow:'var(--sh-md)',border:'1px solid var(--g100)'}}>
+          <h2 style={{fontSize:'1.5rem',fontWeight:800,fontFamily:"'Space Grotesk',sans-serif",marginBottom:'1.5rem',color:'var(--g900)'}}>Send a Message</h2>
+          
+          {sent&&(
+            <div style={{background:'#dcfce7',border:'1px solid #86efac',borderRadius:12,padding:'1rem',marginBottom:'1.5rem',display:'flex',gap:'.75rem',alignItems:'flex-start'}}>
+              <span style={{fontSize:'1.5rem'}}>✅</span>
+              <div>
+                <p style={{fontWeight:700,color:'#166534',marginBottom:3}}>Message Sent!</p>
+                <p style={{color:'#15803d',fontSize:'.875rem'}}>We'll get back to you soon.</p>
+              </div>
+            </div>
+          )}
+
+          <form onSubmit={handleSubmit}>
+            <div style={{marginBottom:'1rem'}}>
+              <label style={{display:'block',fontWeight:600,fontSize:'.875rem',marginBottom:4,color:'var(--g700)'}}>Name *</label>
+              <input 
+                type="text" 
+                value={form.name} 
+                onChange={e=>setForm({...form,name:e.target.value})}
+                placeholder="Your full name"
+                style={{width:'100%',padding:'.75rem 1rem',border:'2px solid var(--g200)',borderRadius:10,fontSize:'.9375rem',fontFamily:'Inter',outline:'none'}}
+                onFocus={e=>e.target.style.borderColor='#1a4fa0'} 
+                onBlur={e=>e.target.style.borderColor='var(--g200)'}
+              />
+            </div>
+
+            <div style={{marginBottom:'1rem'}}>
+              <label style={{display:'block',fontWeight:600,fontSize:'.875rem',marginBottom:4,color:'var(--g700)'}}>Email *</label>
+              <input 
+                type="email" 
+                value={form.email} 
+                onChange={e=>setForm({...form,email:e.target.value})}
+                placeholder="your.email@example.com"
+                style={{width:'100%',padding:'.75rem 1rem',border:'2px solid var(--g200)',borderRadius:10,fontSize:'.9375rem',fontFamily:'Inter',outline:'none'}}
+                onFocus={e=>e.target.style.borderColor='#1a4fa0'} 
+                onBlur={e=>e.target.style.borderColor='var(--g200)'}
+              />
+            </div>
+
+            <div style={{marginBottom:'1rem'}}>
+              <label style={{display:'block',fontWeight:600,fontSize:'.875rem',marginBottom:4,color:'var(--g700)'}}>Subject</label>
+              <input 
+                type="text" 
+                value={form.subject} 
+                onChange={e=>setForm({...form,subject:e.target.value})}
+                placeholder="What is this about?"
+                style={{width:'100%',padding:'.75rem 1rem',border:'2px solid var(--g200)',borderRadius:10,fontSize:'.9375rem',fontFamily:'Inter',outline:'none'}}
+                onFocus={e=>e.target.style.borderColor='#1a4fa0'} 
+                onBlur={e=>e.target.style.borderColor='var(--g200)'}
+              />
+            </div>
+
+            <div style={{marginBottom:'1.5rem'}}>
+              <label style={{display:'block',fontWeight:600,fontSize:'.875rem',marginBottom:4,color:'var(--g700)'}}>Message *</label>
+              <textarea 
+                value={form.message} 
+                onChange={e=>setForm({...form,message:e.target.value})}
+                placeholder="Tell us what you need help with..."
+                rows={5}
+                style={{width:'100%',padding:'.75rem 1rem',border:'2px solid var(--g200)',borderRadius:10,fontSize:'.9375rem',fontFamily:'Inter',outline:'none',resize:'vertical'}}
+                onFocus={e=>e.target.style.borderColor='#1a4fa0'} 
+                onBlur={e=>e.target.style.borderColor='var(--g200)'}
+              />
+            </div>
+
+            <button 
+              type="submit" 
+              disabled={busy}
+              style={{width:'100%',background:'linear-gradient(135deg,#0d3278,#1a4fa0)',color:'#fff',border:'none',padding:'1rem',borderRadius:11,fontWeight:800,cursor:'pointer',fontSize:'1rem',fontFamily:'Inter',opacity:busy?0.6:1}}
+            >
+              {busy?'Sending...':'Send Message'}
+            </button>
+          </form>
+        </div>
+
+      </div>
+
+    </div>
+  );
+}
+
+/* ════════════════════════════════════════════════
+   FOOTER
+════════════════════════════════════════════════ */
+function Footer({nav}){
+  return(
+    <footer style={{background:'#0f172a',color:'#64748b',padding:'2.5rem 1.25rem',marginTop:'4rem'}}>
+      <div style={{maxWidth:1300,margin:'0 auto'}}>
+        <div style={{display:'flex',justifyContent:'space-between',flexWrap:'wrap',gap:'2rem',marginBottom:'2rem'}}>
+          <div style={{maxWidth:300}}>
+            <div style={{display:'flex',alignItems:'center',gap:'.75rem',marginBottom:'.875rem'}}>
+              <div style={{width:36,height:36,borderRadius:10,background:'linear-gradient(135deg,#0d3278,#1a4fa0)',display:'flex',alignItems:'center',justifyContent:'center',fontSize:'1.2rem'}}>📚</div>
+              <span style={{color:'#fff',fontWeight:800,fontFamily:"'Space Grotesk',sans-serif"}}>MSBTE Papers</span>
+            </div>
+            <p style={{fontSize:'.875rem',lineHeight:1.6}}>Free model answer papers for all MSBTE diploma branches.</p>
+          </div>
+          <div>
+            <p style={{color:'rgba(255,255,255,.4)',fontSize:'.75rem',fontWeight:700,textTransform:'uppercase',letterSpacing:'1px',marginBottom:'.875rem'}}>Navigation</p>
+            {[['home','Home'],['browse','Browse'],['search','Search'],['manual','Manual'],['contact','Contact']].map(([p,l])=>(
+              <div key={p} onClick={()=>nav(p)} style={{color:'#64748b',fontSize:'.875rem',marginBottom:'.5rem',cursor:'pointer'}} onMouseEnter={e=>e.currentTarget.style.color='#f97316'} onMouseLeave={e=>e.currentTarget.style.color='#64748b'}>{l}</div>
+            ))}
+          </div>
+        </div>
+        <div style={{borderTop:'1px solid #1e293b',paddingTop:'1.5rem',display:'flex',justifyContent:'space-between',flexWrap:'wrap',gap:'1rem'}}>
+          <p style={{fontSize:'.8125rem'}}>2025 MSBTE Model Answer Papers. Free forever.</p>
+          <p style={{fontSize:'.8125rem'}}>No login needed for students</p>
+        </div>
+      </div>
+    </footer>
+  );
+}
+
+/* ════════════════════════════════════════════════
+   APP
+════════════════════════════════════════════════ */
+function App(){
+  const [page,setPage]=useState('home');
+  const [papers,setPapers]=useState([]);
+  const [user,setUser]=useState(null);
+  const [loading,setLoading]=useState(true);
+  const [viewPaper,setViewPaper]=useState(null);
+  const nav=p=>setPage(p);
+  const logout=async()=>{try{if(!DEMO&&auth)await auth.signOut();}catch(e){}setUser(null);nav('home');toast('Logged out','i');};
+
+  useEffect(()=>{
+    fbLoad().then(p=>{setPapers(p);setLoading(false);});
+    if(!DEMO&&auth)auth.onAuthStateChanged(u=>setUser(u));
+  },[]);
+
+  if(loading)return(
+    <div style={{minHeight:'100vh',display:'flex',alignItems:'center',justifyContent:'center',flexDirection:'column',gap:'1rem',background:'#f0f4fa'}}>
+      <div style={{width:48,height:48,border:'5px solid #dbeafe',borderTopColor:'#1a4fa0',borderRadius:'50%',animation:'spin .75s linear infinite'}}/>
+      <p style={{color:'#1a4fa0',fontWeight:700}}>Loading MSBTE Papers...</p>
+    </div>
+  );
+
+  return(
+    <div style={{minHeight:'100vh',display:'flex',flexDirection:'column'}}>
+      <Navbar page={page} nav={nav} user={user} logout={logout}/>
+      {viewPaper&&<PdfModal paper={viewPaper} onClose={()=>setViewPaper(null)}/>}
+      <main style={{flex:1}}>
+        {page==='home'&&<HomePage papers={papers} nav={nav} onView={setViewPaper}/>}
+        {page==='browse'&&<BrowsePage papers={papers} onView={setViewPaper} isAdmin={!!user} onDel={id=>{fbDel(id);setPapers(p=>p.filter(x=>x.id!==id));}}/>}
+        {page==='search'&&<SearchPage papers={papers} onView={setViewPaper} isAdmin={!!user} onDel={id=>{fbDel(id);setPapers(p=>p.filter(x=>x.id!==id));}}/>}
+        {page==='contact'&&<ContactPage/>}
+        {page==='login'&&<LoginPage onLogin={u=>{setUser(u);nav('admin');}}/>}
+        {(page==='admin'&&!user)&&<LoginPage onLogin={u=>{setUser(u);nav('admin');}}/>}
+        {(page==='admin'&&!!user)&&<AdminPanel papers={papers} onAdd={p=>setPapers(prev=>[p,...prev])} onDel={id=>setPapers(p=>p.filter(x=>x.id!==id))}/>}
+        {page==='manual'&&<ManualPage isAdmin={!!user}/>}
+      </main>
+      <Footer nav={nav}/>
+      <Toasts/>
+    </div>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById('root')).render(<App/>);
+</script>
+</body>
+</html>
